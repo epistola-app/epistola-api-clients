@@ -1425,7 +1425,7 @@ TextOptionMissing:
       description: What the placeholder is called.
     reason:
       type: string
-      enum: [value, blank]
+      enum: [missing, blank]
       description: |
-        `value`: the data has no value for it, and the document is refused until it has. `blank`: a
-        person replaces it with words, and the document is refused while it is left.
+        `missing`: the data has no value for it, and the document is refused until it has. `blank`:
+        a person replaces it with words, and the document is refused while it is left.

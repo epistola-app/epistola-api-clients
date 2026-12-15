@@ -179,7 +179,7 @@ libraries.
 - **`getTextOptions`** (`POST /tenants/{tenantKey}/documents/text-options`): the texts one rich-text
   field of a template offers, in the release and variant selected as `generateDocument` selects them,
   each filled in from the data sent. A text's `content` holds a `field` node per placeholder with its
-  `id`, `label` and the `value` to show; `missing` lists what the data leaves unfilled (`value` or
+  `id`, `label` and the `value` to show; `missing` lists what the data leaves unfilled (`missing` or
   `blank`); `block` is the `standardText` block to put in the field's value. `tags`, `query` and
   `limit` narrow the answer, and `total` says how many there are. The answer names the release and
   variant, so the client generates with the same ones.
