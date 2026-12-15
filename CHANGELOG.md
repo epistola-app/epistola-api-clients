@@ -24,31 +24,39 @@ libraries.
   whole, or on the generated document. The Kotlin, .NET and Python result collectors read it
   (`context`, `Context`), as the Jakarta and Node.js ones do through the generated model; three
   conformance scenarios hold all five clients to sending it as given and reading it back.
-- **Built-in schema `richtext-block-v2`**: v1 plus an inline `field` node, a placeholder, for supplied
-  rich text that holds values of the document's data (suite #777). A placeholder names a value by its
-  `path` from the data's root (`applicant.name`; `decisions[].term` for the list item the rich-text
-  value is in), with an optional `format` pattern (`$formatDate`'s tokens for a date,
-  `$formatLocaleNumber`'s picture for a number). One without a path is a blank, which a person
-  replaces with words, and has a `label`. `label` and `value` are for an editor to show. A path is
-  never an expression or a `sys` value. Every v1 value is a v2 value; v1 is unchanged.
+- **Built-in schema `richtext-block-v2`**: v1 plus standard texts (suite ADR 0059). A `standardText`
+  block, directly in the document, names a text by its key (`attrs.text`), with `catalog` for a text
+  of another catalog and `about` when the data contract has more than one field of the text's data
+  type. Without content it is the text as it is; with content it is a person's version of it, in
+  which an inline `field` node marks a placeholder of that text by its `id`. `label` and `value` on a
+  `field` node are for a screen to show. A value of this schema never holds a path or an expression.
+  Every v1 value is a v2 value; v1 is unchanged.
+- **Schema `text-content-v1`**: the wording of a standard text. Rich text whose `field` node is a
+  placeholder with an `id`: a value of the text's data type by its `path` (with an optional `format`:
+  a date pattern, a number picture, or `uppercase`, `lowercase`, `capitalized` for text), an
+  `expression` over that data type (with a `label`, and `optional` when its result may be empty), or
+  a blank with only a `label`. It is not a schema for data: a data contract cannot refer to it.
 - **Standard texts** (wire v9, additive). A `text` resource is written against a data type
-  (`dataType: { "$ref": "epistola:dataType/…" }`, optional for a text without placeholders): its
-  placeholders' paths are into that type. It holds its wording per language in `alternatives`, each a
-  `language` (BCP 47) and `content` (a `richtext-block-v2` document). A data contract field typed
-  `richtext-block-v2` offers texts with `x-epistola-texts: { "tags": [...], "texts": [...] }`: those
-  carrying one of the tags, and those named by key, of the template's own catalog. The validator
-  checks a text's alternatives, its data type and that every placeholder path is a simple field of
-  it outside any list, an offer's shape and that a text it names exists, and that a placeholder in a
-  data example is a simple field of the contract its rich-text field can reach; seven finding codes.
-  `DataContracts.dataTypeFields` lists every place in a schema's data that is of a data type, with
-  the data type's identity, so a consumer can find the fields of the same data type whatever alias
-  each side uses.
-- **`getTextOptions`** (`POST /tenants/{tenantKey}/documents/text-options`): what one rich-text field
-  of a template offers, in the release and variant selected as `generateDocument` selects them: the
-  placeholders a person may insert (each simple field of the contract the field can reach, with its
-  label and the value it has in the data sent), and the texts offered, each in the letter's language
-  with its placeholders' paths put under the contract's field of the text's data type, once per such
-  field. The answer names the release and variant, so the client generates with the same ones.
+  (`dataType: { "$ref": "epistola:dataType/…" }`, optional for a text of words and blanks only). It
+  holds its wording per language in `alternatives`, each a `language` (BCP 47) and `content` (a
+  `text-content-v1` document). A field of a template's data contract typed `richtext-block-v2` offers
+  texts with `x-epistola-texts: { "tags": [...], "from": [...] }`: those carrying one of the tags
+  (every text, without tags), of the template's own catalog and of the catalogs `from` names by
+  alias. An offer names no text by key, and is refused in a data type and in a stencil's parameters.
+  The validator checks a text's alternatives, its data type and its placeholders (an id used once, a
+  path that is a single value of the data type outside any list, a format that fits the value), an
+  offer's shape and place, and that a data example names texts only in a field that offers them; eight
+  finding codes. `TextFields` holds these rules for a consumer: `placeholdersIn`,
+  `placeholderProblems`, `standardTextsIn`, `marksIn`, `dataProblems`. `DataContracts.dataTypeFields`
+  lists every place in a schema's data that is of a data type, with the data type's identity, so a
+  consumer can find the fields of the same data type whatever alias each side uses.
+- **`getTextOptions`** (`POST /tenants/{tenantKey}/documents/text-options`): the texts one rich-text
+  field of a template offers, in the release and variant selected as `generateDocument` selects them,
+  each filled in from the data sent. A text's `content` holds a `field` node per placeholder with its
+  `id`, `label` and the `value` to show; `missing` lists what the data leaves unfilled (`missing` or
+  `blank`); `block` is the `standardText` block to put in the field's value. `tags`, `query` and
+  `limit` narrow the answer, and `total` says how many there are. The answer names the release and
+  variant, so the client generates with the same ones.
 - **Catalog wire v9: data types** (contract ADR 0009). A `dataType` resource holds one reusable JSON
   Schema that data contracts, stencil parameter schemas and other data types include with
   `$ref: epistola:dataType/{key}`, or `epistola:dataType/{alias}/{key}` for another catalog. An
@@ -150,39 +158,6 @@ libraries.
   refer to a data type's examples inline (`$epistolaExample`), and stencil parameters may come from a
   data type, following the data contract rules since contract ADR 0012. At acceptance, `$schema`
   names 2020-12 over `http` as well as `https` wherever the catalog module reads it.
-- **Built-in schema `richtext-block-v2`**: v1 plus standard texts (suite ADR 0059). A `standardText`
-  block, directly in the document, names a text by its key (`attrs.text`), with `catalog` for a text
-  of another catalog and `about` when the data contract has more than one field of the text's data
-  type. Without content it is the text as it is; with content it is a person's version of it, in
-  which an inline `field` node marks a placeholder of that text by its `id`. `label` and `value` on a
-  `field` node are for a screen to show. A value of this schema never holds a path or an expression.
-  Every v1 value is a v2 value; v1 is unchanged.
-- **Schema `text-content-v1`**: the wording of a standard text. Rich text whose `field` node is a
-  placeholder with an `id`: a value of the text's data type by its `path` (with an optional `format`:
-  a date pattern, a number picture, or `uppercase`, `lowercase`, `capitalized` for text), an
-  `expression` over that data type (with a `label`, and `optional` when its result may be empty), or
-  a blank with only a `label`. It is not a schema for data: a data contract cannot refer to it.
-- **Standard texts** (wire v9, additive). A `text` resource is written against a data type
-  (`dataType: { "$ref": "epistola:dataType/…" }`, optional for a text of words and blanks only). It
-  holds its wording per language in `alternatives`, each a `language` (BCP 47) and `content` (a
-  `text-content-v1` document). A field of a template's data contract typed `richtext-block-v2` offers
-  texts with `x-epistola-texts: { "tags": [...], "from": [...] }`: those carrying one of the tags
-  (every text, without tags), of the template's own catalog and of the catalogs `from` names by
-  alias. An offer names no text by key, and is refused in a data type and in a stencil's parameters.
-  The validator checks a text's alternatives, its data type and its placeholders (an id used once, a
-  path that is a single value of the data type outside any list, a format that fits the value), an
-  offer's shape and place, and that a data example names texts only in a field that offers them; eight
-  finding codes. `TextFields` holds these rules for a consumer: `placeholdersIn`,
-  `placeholderProblems`, `standardTextsIn`, `marksIn`, `dataProblems`. `DataContracts.dataTypeFields`
-  lists every place in a schema's data that is of a data type, with the data type's identity, so a
-  consumer can find the fields of the same data type whatever alias each side uses.
-- **`getTextOptions`** (`POST /tenants/{tenantKey}/documents/text-options`): the texts one rich-text
-  field of a template offers, in the release and variant selected as `generateDocument` selects them,
-  each filled in from the data sent. A text's `content` holds a `field` node per placeholder with its
-  `id`, `label` and the `value` to show; `missing` lists what the data leaves unfilled (`missing` or
-  `blank`); `block` is the `standardText` block to put in the field's value. `tags`, `query` and
-  `limit` narrow the answer, and `total` says how many there are. The answer names the release and
-  variant, so the client generates with the same ones.
 
 ### Fixed
 
@@ -190,7 +165,6 @@ libraries.
   named every keyword beside a `$ref` that it does not list, `x-epistola-texts` included, so a draft 7
   data contract whose rich-text field offers standard texts could not get a field of a data type. No
   dialect judges data by a keyword it does not know, so an `x-` keyword is let through.
-
 
 ## [2.1.1] - 2026-11-20
 
