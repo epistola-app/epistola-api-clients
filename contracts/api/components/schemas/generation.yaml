@@ -1249,11 +1249,10 @@ GenerationItemStatus:
 TextOptionsRequest:
   type: object
   description: |
-    What a client asks a template for: the standard texts one of its rich-text fields offers, and the
-    values a person may insert there (suite standard texts). The template, release and variant are
-    selected as `generateDocument` selects them; the answer names the release and variant it used, so
-    the client generates with the same ones. `data` is optional; with it, each placeholder carries the
-    value it has now.
+    What a client asks a template for: the standard texts one of its rich-text fields offers (suite
+    standard texts), filled in from the data sent. The template, release and variant are selected as
+    `generateDocument` selects them; the answer names the release and variant it used, so the client
+    generates with the same ones.
   required:
     - namespace
     - catalogKey
@@ -1298,23 +1297,44 @@ TextOptionsRequest:
       maxLength: 500
       description: |
         The field, by its place in the data: names separated by dots, a list position in brackets,
-        such as `decision.explanation` or `decisions[1].note`. It must be typed
-        `richtext-block-v2` in the template's data contract.
+        such as `decision.explanation` or `decisions[1].note`. It must offer texts
+        (`x-epistola-texts`) in the template's data contract.
     data:
       type: [object, "null"]
-      description: The data the document will have, for the values shown. Not validated.
+      description: |
+        The data the document will have, which the texts are filled in from. Not validated. Without
+        it every placeholder is unfilled.
+    tags:
+      type: array
+      maxItems: 50
+      items:
+        type: string
+        minLength: 1
+        maxLength: 50
+      description: Only texts carrying every one of these tags. For narrowing what the field offers.
+    query:
+      type: [string, "null"]
+      maxLength: 100
+      description: Only texts whose name or description holds these words, case aside.
+    limit:
+      type: integer
+      minimum: 1
+      maximum: 500
+      default: 100
+      description: At most this many texts, by name. `total` says how many there are.
 
 TextOptionsResponse:
   type: object
   description: |
-    What a rich-text field offers in the release and variant the request selects: the placeholders a
-    person may insert, and the standard texts offered in the variant's language. A text is offered
-    when the field names it or one of its tags, it has wording in the letter's language, and it has no
-    data type or the template's data contract has a field of its data type.
+    The texts a rich-text field offers in the release and variant the request selects, each filled in
+    from the data sent. A text is offered when it carries one of the field's tags (any text, when the
+    field names none), it is in the template's catalog or one the field takes texts from, it has
+    wording in the letter's language, and it has no data type or the template's data contract has a
+    field of its data type.
   required:
     - variant
     - language
-    - placeholders
+    - total
     - texts
   properties:
     release:
@@ -1327,45 +1347,40 @@ TextOptionsResponse:
     language:
       type: string
       description: The letter's language in that variant, a BCP 47 tag; every text offered is worded in it.
-    placeholders:
-      type: array
-      description: |
-        What a person may insert in the field: each simple field of the data contract the field can
-        reach (one outside any list, or in the list item the field is in).
-      items:
-        $ref: '#/TextPlaceholder'
+    total:
+      type: integer
+      description: How many texts the field offers that pass `tags` and `query`; `texts` holds at most `limit` of them.
     texts:
       type: array
-      description: The texts the field offers, ready to edit and send back as the field's data.
+      description: The texts, by name.
       items:
         $ref: '#/TextOption'
 
-TextPlaceholder:
-  type: object
-  required:
-    - path
-    - label
-  properties:
-    path:
-      type: string
-      description: The placeholder's path into the document's data, as a `field` node holds it (`case.applicant.name`, `decisions[].term`).
-    label:
-      type: string
-      description: What the value is called; the property's title, else its name.
-    value:
-      type: [string, "null"]
-      description: The value it has in the data sent, as the document would print it; null without data, or when there is none.
-
 TextOption:
   type: object
+  description: |
+    One text the field offers. Show `content`; to use the text, put `block` among the blocks of the
+    field's value. A person who changes the wording sends `block` with their version as its `content`,
+    keeping each `field` node they did not replace.
   required:
     - key
     - name
     - tags
     - content
+    - missing
+    - block
   properties:
     key:
       $ref: './identifiers.yaml#/ResourceKey'
+    catalog:
+      type: [string, "null"]
+      description: The alias of the catalog the text is in, null for the template's own catalog.
+    about:
+      type: [string, "null"]
+      description: |
+        The field of the text's data type it was filled in from (`case`), an empty string for a data
+        contract based on that type, null for a text without a data type. A text is offered once for
+        each field of its data type the contract has.
     name:
       type: string
     description:
@@ -1374,15 +1389,43 @@ TextOption:
       type: array
       items:
         type: string
-    field:
-      type: [string, "null"]
-      description: |
-        The field of the text's data type its placeholders were put under (`case`), an empty string
-        for a data contract based on that type, null for a text without a data type. A text is offered
-        once for each field of its data type the contract has.
     content:
+      type: array
+      description: |
+        The text's wording in the letter's language, filled in: the blocks of a `richtext-block-v2`
+        document. Each placeholder is a `field` node with the placeholder's `id`, its `label`, and its
+        `value` as the document would print it. A `field` node without a `value` was not filled in:
+        show its `label` as a placeholder. No node holds a path or an expression.
+      items:
+        type: object
+    missing:
+      type: array
+      description: What the data sent leaves unfilled, in the order of the text. Empty when the text can be used as it is.
+      items:
+        $ref: '#/TextOptionMissing'
+    block:
       type: object
       description: |
-        The text's wording in the letter's language, as a richtext-block-v2 document whose
-        placeholders' paths are into the document's data. Each placeholder carries its label and,
-        when the request sent data, the value it has; generation ignores both.
+        The `standardText` block that names this text, to send as it is. It carries `catalog` and
+        `about` where they are needed.
+
+TextOptionMissing:
+  type: object
+  description: One placeholder of a text that the data sent does not fill.
+  required:
+    - id
+    - label
+    - reason
+  properties:
+    id:
+      type: string
+      description: The placeholder's id, as its `field` node in `content` holds it.
+    label:
+      type: string
+      description: What the placeholder is called.
+    reason:
+      type: string
+      enum: [value, blank]
+      description: |
+        `value`: the data has no value for it, and the document is refused until it has. `blank`: a
+        person replaces it with words, and the document is refused while it is left.

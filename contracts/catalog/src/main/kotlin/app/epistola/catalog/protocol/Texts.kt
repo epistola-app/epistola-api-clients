@@ -11,13 +11,13 @@ import com.fasterxml.jackson.annotation.JsonInclude
 import com.fasterxml.jackson.annotation.JsonProperty
 
 /**
- * A standard text (wire v9, suite standard texts): rich text that a template offers for one of its
- * rich-text fields, which a client retrieves, lets a person edit, and sends back as that field's data.
+ * A standard text (wire v9, suite ADR 0059): wording that a template offers for one of its rich-text
+ * fields. A letter's data names it by its key, and the consumer fills it in from that data.
  *
- * A text is written against a data type ([dataType]): its placeholders are paths into that type
- * ([TextFields]). A template offers it for a field when its data contract has a field of that data
- * type, and picking it puts that field's path before each placeholder's. A text without placeholders
- * needs no data type and fits every field.
+ * A text is written against a data type ([dataType]): a placeholder is a value of that type by its
+ * path, an expression over it, or a blank ([TextFields]). A template offers it for a field when its
+ * data contract has a field of that data type. A text without values and expressions needs no data
+ * type and fits every field.
  *
  * [alternatives] hold its wording per language; the letter's language picks one. A text is content
  * like any other resource: fingerprinted and released with its catalog, without a version of its own.
@@ -31,7 +31,7 @@ data class TextResource(
     override val tags: List<String> = emptyList(),
     @get:JsonInclude(JsonInclude.Include.NON_EMPTY)
     override val metadata: Map<String, Map<String, Any?>>? = null,
-    /** The data type the placeholders' paths are into; null for a text without placeholders. */
+    /** The data type its values and expressions are read from; null for a text that has neither. */
     @get:JsonInclude(JsonInclude.Include.NON_NULL)
     val dataType: TextDataType? = null,
     /** The wording per language, each language once. */
@@ -61,66 +61,131 @@ data class TextDataType(
     val reference: SchemaReference get() = SchemaReferences.parse(ref)
 }
 
-/** A text's wording in one [language] (a BCP 47 tag): [content] is a `richtext-block-v2` document. */
+/** A text's wording in one [language] (a BCP 47 tag): [content] is a `text-content-v1` document. */
 data class TextAlternative(
     val language: String,
     val content: Map<String, Any?>,
 )
 
 /**
- * The rules of placeholders in rich text with fields (`richtext-block-v2`, suite standard texts), and
- * of the offer a data contract field makes (`x-epistola-texts`).
+ * The rules of standard texts (suite ADR 0059) that a JSON Schema cannot say, in one place: the
+ * placeholders of a text's own content (`text-content-v1`), the offer a data contract field makes
+ * (`x-epistola-texts`), and what the value of such a field holds (`richtext-block-v2`).
  *
- * A placeholder is a `field` node. With a `path` it names a value of the data; without one it is a
- * blank, which a person replaces with words, and has a `label`. An optional `format` is a pattern.
+ * **In a text's content** a placeholder is a `field` node with an `id`. With a `path` it is a value
+ * of the text's data type, optionally with a `format`; with an `expression` it is what that gives,
+ * read against the data type; with neither it is a blank, which a person replaces with words.
+ *
+ * **A field's offer** says which texts it takes: those carrying one of `tags` (every text, when it
+ * names none), of the template's own catalog and of the catalogs it names by alias in `from`.
  *
  * ```json
  * "explanation": {
  *   "$ref": "https://epistola.app/schemas/richtext-block-v2.json",
- *   "x-epistola-texts": { "tags": ["explanation"], "texts": ["closing-remark"] }
+ *   "x-epistola-texts": { "tags": ["explanation"], "from": ["shared"] }
  * }
  * ```
  *
- * A field offers a text named in `texts`, or carrying one of `tags`, of the template's own catalog.
+ * **In a letter's data** a `standardText` block names a text by its key. Without content it is the
+ * text as it is; with content it is a person's version, in which a `field` node marks a placeholder
+ * of that text by its `id`. Data never holds a path or an expression.
  */
 object TextFields {
     /** The keyword of the texts a field offers. */
     const val TEXTS: String = "x-epistola-texts"
 
-    /** The built-in schema of rich text with fields. */
+    /** The built-in schema of rich text that may name standard texts: what a field that offers texts is typed with. */
     const val FIELD_SCHEMA: String = "https://epistola.app/schemas/richtext-block-v2.json"
 
-    /** A placeholder's path, as the `field` node of [FIELD_SCHEMA] spells it: names, dots, and `[]`. */
-    val PATH_PATTERN: Regex = Regex("^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*|\\[])*$")
+    /** The schema of a text's own content. Not a schema for data: a data contract cannot refer to it. */
+    const val CONTENT_SCHEMA: String = "https://epistola.app/schemas/text-content-v1.json"
+
+    /** The node that names a standard text in a letter's data. */
+    const val STANDARD_TEXT: String = "standardText"
+
+    /** The node of a placeholder in a text's content, and of a mark for one in a letter's data. */
+    const val FIELD: String = "field"
+
+    /** A value's path into a text's data type: names separated by dots, outside any list. */
+    val PATH_PATTERN: Regex = Regex("^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)*$")
+
+    /** A placeholder's id. */
+    val ID_PATTERN: Regex = Regex("^[a-z0-9]+(-[a-z0-9]+)*$")
+    const val ID_MAX_LENGTH: Int = 50
+
+    /** The formats of a value that is text and not a date. */
+    val TEXT_FORMATS: List<String> = listOf("uppercase", "lowercase", "capitalized")
     const val MAX_TAGS: Int = 50
-    const val MAX_TEXTS: Int = 100
+    const val MAX_FROM: Int = 20
     const val TAG_MAX_LENGTH: Int = 50
 
     /** The scalar JSON types a placeholder can print. */
     private val SIMPLE_TYPES = setOf("string", "number", "integer", "boolean")
 
-    /** What a field offers: texts carrying one of [tags], and the texts named in [texts]. */
-    data class Offer(val tags: List<String>, val texts: List<String>)
+    /**
+     * What a field offers: texts carrying one of [tags], or every text when it names none, of the
+     * template's own catalog and of the catalogs [from] names by alias.
+     */
+    data class Offer(val tags: List<String>, val from: List<String>) {
+        /** Whether a text carrying [textTags] is one this offer takes. */
+        fun takes(textTags: List<String>): Boolean = tags.isEmpty() || textTags.any { it in tags }
+    }
 
     /**
      * A field typed [FIELD_SCHEMA], or one that carries [TEXTS]: where it is in the data ([dataPath],
      * names separated by dots, `[]` for a list's items), where it is written in the schema
-     * ([schemaPath], a JSON Pointer), what it is typed with, and what it offers. [problems] says what
-     * is malformed; what is malformed is left out of [offer].
+     * ([schemaPath], a JSON Pointer), what it is typed with, and what it offers; [offer] is null for a
+     * field that offers no texts. [problems] says what is malformed; what is malformed is left out of
+     * [offer].
      */
     data class Field(
         val dataPath: String,
         val schemaPath: String,
         val fieldRef: String?,
-        val offer: Offer,
+        val offer: Offer?,
         val problems: List<String>,
     ) {
-        val isRichTextWithFields: Boolean get() = fieldRef == FIELD_SCHEMA
+        val isRichText: Boolean get() = fieldRef == FIELD_SCHEMA
     }
 
-    /** One placeholder of rich text with fields: a [path], or a blank with a [label]. */
-    data class Placeholder(val path: String?, val label: String?, val format: String?) {
-        val isBlank: Boolean get() = path == null
+    /** What a placeholder of a text is. */
+    enum class PlaceholderKind { VALUE, EXPRESSION, BLANK }
+
+    /**
+     * One placeholder of a text's content: its [id], and a [path] into the data type (with an
+     * optional [format]), an [expression] (which says whether its result is [optional]), or neither,
+     * for a blank. [label] is what an expression and a blank are called.
+     */
+    data class Placeholder(
+        val id: String?,
+        val path: String?,
+        val expression: String?,
+        val label: String?,
+        val format: String?,
+        val optional: Boolean,
+    ) {
+        val kind: PlaceholderKind
+            get() = when {
+                path != null -> PlaceholderKind.VALUE
+                expression != null -> PlaceholderKind.EXPRESSION
+                else -> PlaceholderKind.BLANK
+            }
+    }
+
+    /**
+     * A `standardText` block in a letter's data: the [text] it names by key, in the catalog [catalog]
+     * names by alias (null for the template's own), read from the field [about] names when the
+     * contract has more than one of the text's data type, and the person's version as [content]
+     * (null for the text as it is). [index] is its place among the document's blocks.
+     */
+    data class StandardText(
+        val index: Int,
+        val text: String?,
+        val catalog: String?,
+        val about: String?,
+        val content: List<Any?>?,
+    ) {
+        val edited: Boolean get() = content != null
     }
 
     /**
@@ -136,6 +201,9 @@ object TextFields {
     ) {
         /** What a person sees: the title, else the property's name. */
         val label: String get() = title ?: path.substringAfterLast('.').substringBefore('[')
+
+        /** Whether the value is a date or a date and time. */
+        val isDate: Boolean get() = type == "string" && (format == "date" || format == "date-time")
     }
 
     /** Every field in [schema], a data contract as written, in document order. */
@@ -144,11 +212,72 @@ object TextFields {
     /** The field at [dataPath] in [schema], if it is one ([inSchema]). */
     fun at(schema: Map<String, Any?>, dataPath: String): Field? = inSchema(schema).firstOrNull { it.dataPath == dataPath }
 
-    /** Every placeholder in [content], a rich-text document, in order. */
+    /** Every placeholder in [content], a text's content, in order. */
     fun placeholdersIn(content: Any?): List<Placeholder> = mutableListOf<Placeholder>().also { collect(content, it) }
 
-    /** The paths the placeholders of [content] use, each once, in order. */
-    fun pathsIn(content: Any?): List<String> = placeholdersIn(content).mapNotNull { it.path }.distinct()
+    /**
+     * What is wrong with the placeholders of [content], a text's content, that its schema cannot say:
+     * an id used twice, a value that is not a single value of the text's data type ([fields]: its
+     * simple fields outside any list, null for a text without a data type), a format that does not fit
+     * the value's type, and an expression in a text without a data type.
+     */
+    fun placeholderProblems(content: Any?, fields: List<SimpleField>?): List<String> {
+        val problems = mutableListOf<String>()
+        val ids = mutableSetOf<String>()
+        placeholdersIn(content).forEach { placeholder ->
+            val id = placeholder.id ?: return@forEach
+            if (!ids.add(id)) problems += "placeholder id '$id' is used twice"
+            when (placeholder.kind) {
+                PlaceholderKind.VALUE -> {
+                    val field = fields?.firstOrNull { it.path == placeholder.path }
+                    when {
+                        fields == null -> problems += "placeholder '$id' names the value '${placeholder.path}', but the text has no data type"
+                        field == null -> problems += "placeholder '$id' names '${placeholder.path}', which is not a single value of the text's data type"
+                        placeholder.format != null -> formatProblem(field, placeholder.format)?.let { problems += "placeholder '$id': $it" }
+                    }
+                }
+                PlaceholderKind.EXPRESSION -> if (fields == null) problems += "placeholder '$id' is an expression, but the text has no data type to read"
+                PlaceholderKind.BLANK -> Unit
+            }
+        }
+        return problems
+    }
+
+    /**
+     * Why [format] does not fit a value of [field], or null when it does: a date takes a pattern and a
+     * number a picture, text takes one of [TEXT_FORMATS], and a yes/no value takes none.
+     */
+    fun formatProblem(field: SimpleField, format: String): String? = when {
+        field.type == "boolean" -> "a yes/no value has no format"
+        field.type == "string" && !field.isDate && format !in TEXT_FORMATS -> "a text value is formatted as one of ${TEXT_FORMATS.joinToString()}"
+        else -> null
+    }
+
+    /**
+     * The `standardText` blocks of [value], a rich-text document, in order. A block is only ever
+     * directly in the document.
+     */
+    fun standardTextsIn(value: Any?): List<StandardText> {
+        val blocks = (value as? Map<*, *>)?.takeIf { it["type"] == "doc" }?.get("content") as? List<*> ?: return emptyList()
+        return blocks.mapIndexedNotNull { index, block ->
+            val node = (block as? Map<*, *>)?.takeIf { it["type"] == STANDARD_TEXT } ?: return@mapIndexedNotNull null
+            val attrs = node["attrs"] as? Map<*, *>
+            StandardText(index, attrs?.get("text") as? String, attrs?.get("catalog") as? String, attrs?.get("about") as? String, node["content"] as? List<*>)
+        }
+    }
+
+    /** The ids the marks in [nodes] name, in order: the `field` nodes at any depth. A mark without an id is null. */
+    fun marksIn(nodes: Any?): List<String?> = mutableListOf<Placeholder>().also { collect(nodes, it) }.map { it.id }
+
+    /**
+     * What is wrong with [value], the value of a rich-text field in a letter's data, that its schema
+     * cannot say: a mark outside a standard text, which no text can fill.
+     */
+    fun dataProblems(value: Any?): List<String> {
+        val blocks = (value as? Map<*, *>)?.takeIf { it["type"] == "doc" }?.get("content") as? List<*> ?: return emptyList()
+        val loose = blocks.filterNot { (it as? Map<*, *>)?.get("type") == STANDARD_TEXT }.sumOf { marksIn(it).size }
+        return if (loose == 0) emptyList() else listOf("a mark for a placeholder is only allowed inside a standard text")
+    }
 
     /**
      * The simple fields of [fieldView], a schema's field view (contract ADR 0009 part 3b), in document
@@ -160,9 +289,9 @@ object TextFields {
     }
 
     /**
-     * Whether a placeholder in the rich-text field at [fieldPath] (`decisions[].note`) can use the
-     * value at [path]: one outside any list, or one in the same list item as the field, at every list
-     * the path passes.
+     * Whether a text in the rich-text field at [fieldPath] (`decisions[].note`) can read what is at
+     * [path]: something outside any list, or in the same list item as the field, at every list the
+     * path passes.
      */
     fun reaches(fieldPath: String, path: String): Boolean {
         var index = path.indexOf("[]")
@@ -235,23 +364,23 @@ object TextFields {
         ref: String?,
     ): Field {
         val problems = mutableListOf<String>()
-        var tags = emptyList<String>()
-        var texts = emptyList<String>()
+        var offer: Offer? = null
         when (val raw = node[TEXTS]) {
             null -> Unit
             is Map<*, *> -> {
-                (raw.keys.map { it.toString() } - setOf("tags", "texts")).sorted().forEach { problems += "$TEXTS has no member '$it'" }
-                tags = strings(raw["tags"], "tags", MAX_TAGS, problems) { tag ->
+                (raw.keys.map { it.toString() } - setOf("tags", "from")).sorted().forEach { problems += "$TEXTS has no member '$it'" }
+                val tags = strings(raw["tags"], "tags", MAX_TAGS, problems) { tag ->
                     if (tag.isBlank() || tag.length > TAG_MAX_LENGTH) "a tag is 1 to $TAG_MAX_LENGTH characters" else null
                 }
-                texts = strings(raw["texts"], "texts", MAX_TEXTS, problems) { key -> if (!CatalogKeys.isValid(key)) "'$key' is not a text key" else null }
+                val from = strings(raw["from"], "from", MAX_FROM, problems) { alias -> if (!CatalogAliases.isValid(alias)) "'$alias' is not a catalog alias" else null }
+                offer = Offer(tags, from)
             }
-            else -> problems += "$TEXTS is an object with tags and texts"
+            else -> problems += "$TEXTS is an object with tags and from"
         }
         if (ref != FIELD_SCHEMA && node.containsKey(TEXTS)) {
             problems += "a field that offers texts is typed $FIELD_SCHEMA"
         }
-        return Field(dataPath, schemaPath, ref, Offer(tags, texts), problems)
+        return Field(dataPath, schemaPath, ref, offer, problems)
     }
 
     /** [raw], a list of strings under [member], each once and each passing [check]; the rest is a problem. */
@@ -308,9 +437,16 @@ object TextFields {
     private fun collect(node: Any?, into: MutableList<Placeholder>) {
         when (node) {
             is Map<*, *> -> {
-                if (node["type"] == "field") {
+                if (node["type"] == FIELD) {
                     val attrs = node["attrs"] as? Map<*, *>
-                    into += Placeholder(attrs?.get("path") as? String, attrs?.get("label") as? String, attrs?.get("format") as? String)
+                    into += Placeholder(
+                        id = attrs?.get("id") as? String,
+                        path = attrs?.get("path") as? String,
+                        expression = attrs?.get("expression") as? String,
+                        label = attrs?.get("label") as? String,
+                        format = attrs?.get("format") as? String,
+                        optional = attrs?.get("optional") == true,
+                    )
                 }
                 collect(node["content"], into)
             }
