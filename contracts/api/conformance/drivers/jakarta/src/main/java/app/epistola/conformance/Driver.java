@@ -526,7 +526,12 @@ public final class Driver {
                     Map.of(
                             "problemTypeSlug", e.getTypeSlug() == null ? "<null>" : e.getTypeSlug(),
                             "problemStatus", e.getStatusCode(),
-                            "problemTiedVariants", String.join(",", e.getTiedVariants())));
+                            "problemTiedVariants", String.join(",", e.getTiedVariants()),
+                            "problemFieldCodes",
+                                    e.getErrors().stream()
+                                            .map(error -> error.getField() + ":"
+                                                    + (error.getCode() == null ? "null" : error.getCode()))
+                                            .collect(Collectors.joining(","))));
         }
     }
 
@@ -953,7 +958,9 @@ public final class Driver {
                                             (MissingDependency dependency) -> dependency.getRegistry() + "/"
                                                     + dependency.getNamespace() + "/" + dependency.getCatalogKey()
                                                     + "@" + dependency.getVersion() + ":"
-                                                    + dependency.getReason())));
+                                                    + dependency.getReason()),
+                            "problemRequiredPermission",
+                                    e.getRequiredPermission() == null ? "null" : e.getRequiredPermission()));
             return;
         }
         report(

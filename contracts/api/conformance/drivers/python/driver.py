@@ -422,6 +422,7 @@ def _send_generate_document(base_url: str, config: dict, request: GenerateDocume
                 "problemTypeSlug": exc.type_slug or "<null>",
                 "problemStatus": exc.status_code,
                 "problemTiedVariants": ",".join(exc.tied_variants),
+                "problemFieldCodes": ",".join(f"{e.var_field}:{_show(e.code)}" for e in exc.errors),
             },
         )
         return
@@ -713,6 +714,7 @@ def _install_catalog_release(base_url: str, config: dict) -> None:
                     f"{d.registry}/{d.namespace}/{d.catalog_key}@{d.version}:{d.reason}"
                     for d in exc.missing_dependencies
                 ),
+                "problemRequiredPermission": _show(exc.required_permission),
             },
         )
         return

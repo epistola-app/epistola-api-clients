@@ -156,9 +156,15 @@ catalog-available-release-install:
       valid answer, the request fails with `catalog-source-unavailable` and nothing is installed:
       503 when it could not be reached or did not answer in time, possibly with `Retry-After`, and
       502 when it answered badly.
+
+      **It needs `CATALOG_RELEASE` as well as `CATALOG_MANAGE`.** The catalog is always one the tenant
+      already has, and receiving a release into it puts new content where its consumers look, which
+      is releasing. Without it the request is refused with 403 `forbidden`, `requiredPermission`
+      `CATALOG_RELEASE`, before anything is installed. A release it pins that goes into a catalog
+      the tenant does not have yet is a first install there, and needs nothing more.
     tags:
       - Catalogs
-    x-required-permissions: [CATALOG_MANAGE]
+    x-required-permissions: [CATALOG_MANAGE, CATALOG_RELEASE]
     responses:
       '200':
         description: The release is installed, or was already present

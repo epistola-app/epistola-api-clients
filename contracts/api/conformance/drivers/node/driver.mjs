@@ -335,6 +335,7 @@ async function sendGeneration(baseUrl, config, request) {
       problemTypeSlug: error.typeSlug ?? '<null>',
       problemStatus: error.statusCode,
       problemTiedVariants: error.tiedVariants.join(','),
+      problemFieldCodes: error.errors.map((e) => `${e.field}:${show(e.code)}`).join(','),
     })
     return
   }
@@ -567,6 +568,7 @@ async function installCatalogRelease(baseUrl, config) {
       problemMissingDependencies: error.missingDependencies
         .map((d) => `${d.registry}/${d.namespace}/${d.catalogKey}@${d.version}:${d.reason}`)
         .join(','),
+      problemRequiredPermission: show(error.requiredPermission),
     })
     return
   }

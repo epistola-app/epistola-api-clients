@@ -48,6 +48,14 @@ import-catalog:
       (`release.releaseId`, catalog wire v8) and its producer `metadata`, so it is the same release
       in every installation; an archive that carries no id gets one when it is installed.
 
+      **Receiving a release into a catalog the tenant already has needs `CATALOG_RELEASE`** as well
+      as `CATALOG_MANAGE`: it puts new content where that catalog's consumers look, which is
+      releasing. That holds for the release the archive carries and for each release it pins that
+      goes into a catalog the tenant has, whether that release is new here or already present.
+      Without it the request is refused with 403 `forbidden`, `requiredPermission`
+      `CATALOG_RELEASE`, before anything is installed. A first install, which creates the catalog,
+      needs `CATALOG_MANAGE` only.
+
       The fingerprint compared is the release's `release.fingerprint`, or the fingerprint of its
       content when the archive records none. Every catalog wire version requires `release.version`,
       so an archive without a release is not a valid archive: it is refused with 400

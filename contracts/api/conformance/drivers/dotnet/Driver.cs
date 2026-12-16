@@ -332,6 +332,7 @@ public static class Driver
                 ["problemTypeSlug"] = e.TypeSlug ?? "<null>",
                 ["problemStatus"] = (int)e.StatusCode,
                 ["problemTiedVariants"] = string.Join(",", e.TiedVariants),
+                ["problemFieldCodes"] = string.Join(",", e.Errors.Select(error => $"{error.Field}:{Show(error.Code)}")),
             });
             return;
         }
@@ -915,6 +916,7 @@ public static class Driver
                 ["problemStatus"] = (int)e.StatusCode,
                 ["problemMissingDependencies"] = string.Join(",", e.MissingDependencies.Select(d =>
                     $"{d.Registry}/{d.Namespace}/{d.CatalogKey}@{d.Version}:{d.Reason}")),
+                ["problemRequiredPermission"] = Show(e.RequiredPermission),
             });
             return;
         }

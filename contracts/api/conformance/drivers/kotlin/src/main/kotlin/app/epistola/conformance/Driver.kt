@@ -366,6 +366,7 @@ object Driver {
                     "problemTypeSlug" to (e.typeSlug ?: "<null>"),
                     "problemStatus" to e.statusCode.value(),
                     "problemTiedVariants" to e.tiedVariants.joinToString(","),
+                    "problemFieldCodes" to e.errors.joinToString(",") { "${it.field}:${it.code ?: "null"}" },
                 ),
             )
             return
@@ -901,6 +902,7 @@ object Driver {
                     "problemMissingDependencies" to e.missingDependencies.joinToString(",") {
                         "${it.registry}/${it.namespace}/${it.catalogKey}@${it.version}:${it.reason}"
                     },
+                    "problemRequiredPermission" to (e.requiredPermission ?: "null"),
                 ),
             )
             return

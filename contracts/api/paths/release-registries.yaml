@@ -142,6 +142,14 @@ registry-release-install:
         catalog under the same key, or receives its releases from another source, is refused with
         409 `conflict` before anything is fetched.
 
+      **Receiving a release into a catalog the tenant already has needs `CATALOG_RELEASE`** as well
+      as `CATALOG_MANAGE`: it puts new content where that catalog's consumers look, which is
+      releasing. That holds for the release asked for and for each release it pins that goes into a
+      catalog the tenant has, whether that release is new here or already present. Without it the
+      request is refused with 403 `forbidden`, `requiredPermission` `CATALOG_RELEASE`, before
+      anything is installed. A first install, which creates the catalog, needs `CATALOG_MANAGE`
+      only.
+
       Refused as importing is, with nothing installed: the same version with a different
       fingerprint, or a release id another release or a draft of the catalog has here (one number
       and one id name one release), with 409 `release-number-taken`; releases it pins that cannot be had with 409

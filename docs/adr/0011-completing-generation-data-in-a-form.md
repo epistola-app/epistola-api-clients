@@ -1,7 +1,8 @@
 # ADR 0011: Completing generation data in a form
 
 - **Status:** Proposed
-- **Date:** 2026-11-17; amended 2026-11-19 for 2.1.1 (short-lived links, issue #134)
+- **Date:** 2026-11-17; amended 2026-11-19 for 2.1.1 (short-lived links, issue #134); amended
+  2026-12-16 for 2.2.0 (a server that cannot serve a form, issue #136)
 - **Scope:** API contract (`contracts/api`), contract 2.x (additive, alpha)
 - **Related:** Epistola Bridge ADRs 0019 (complete the document on the wizard page), 0020 (a
   caller's handle never leaves the Bridge), 0021 (saving a half-filled wizard form, rejected)
@@ -145,6 +146,16 @@ Suite binds request bodies with Jackson's defaults, which skip unknown members, 
 ordinary `pending` job. A caller that sent `interactive` and gets none back knows the server did not honour
 it, rather than learning when the item fails to render. So a server that honours it always returns
 it, even when nothing was asked.
+
+**A server that cannot serve a form refuses** (2.2.0, issue #136). A server can know `interactive`
+and still have no form to offer this tenant now: the installation has no public address for forms, or
+interactive generation is off for the tenant. Rendering the caller's data anyway would skip the
+person the caller asked for, so it refuses a request that needs a form, `trigger: always` or
+`trigger: incomplete` with incomplete data, with 400 `validation-error` on `interactive.trigger`,
+code `interactive-generation-unavailable`. The code lets a caller tell this apart from any other
+problem with the field, such as an unknown trigger, and fall back on purpose: drop `interactive`, or
+route the case to a person another way. A request that needs no form, `incomplete` with complete
+data, renders as usual and carries no `interactive`, as on a server that predates it.
 
 This becomes a general rule in "Compatibility within 2.x": *a server may ignore a request member it
 does not know; a member whose effect the caller must rely on is echoed in the response.* It
@@ -698,6 +709,19 @@ The caller cancels: `caller`. Rendering fails after submission: `failed`, with `
 ```
 
 **A server that predates this** answers `"status": "pending"` and no `interactive`; the caller falls back.
+
+**A server that cannot serve a form now** refuses a request that needs one:
+
+```json
+{
+  "type": "https://epistola.app/errors/validation-error",
+  "title": "Validation failed",
+  "status": 400,
+  "errors": [
+    { "field": "interactive.trigger", "code": "interactive-generation-unavailable", "message": "interactive generation is not available for this tenant" }
+  ]
+}
+```
 
 **5. A correction next week**, from the stored result:
 

@@ -229,12 +229,16 @@ CollectMeta:
         Number of result lines in this response, excluding this meta line: the size of this batch,
         not a total of anything outstanding.
     lastSequence:
-      type: integer
+      type: ['integer', 'null']
       format: int64
       description: |
         The highest sequence number in this batch. Convenience value —
         pass this as `acknowledgeUpTo` if the entire batch was processed
-        successfully. Equals the cursor position when the batch is empty.
+        successfully. `null` when the batch is empty: a consumer has one
+        cursor per partition, so there is no single position to report, and
+        an empty batch gives nothing new to acknowledge. Before 2.2 the
+        contract said a server reports the cursor position here; a client
+        should accept either.
     partitions:
       $ref: '#/PartitionAssignment'
 
