@@ -297,6 +297,33 @@ GenerateDocumentRequest:
         A server that does not support it may ignore it. The response then carries no `interactive`,
         which is how a caller tells.
       example: null
+    context:
+      type: [object, "null"]
+      maxProperties: 25
+      propertyNames:
+        pattern: '^[A-Za-z0-9_.-]+$'
+        minLength: 1
+        maxLength: 64
+      additionalProperties:
+        type: string
+        maxLength: 255
+      description: |
+        Data of the caller's own, passed through: Epistola stores it with the job and returns it
+        unchanged on the job's result line from `collectGenerationResults` and on the item when the
+        job is read. Use it for what the caller needs to act on the result without keeping state
+        of its own: references such as ids, keys and codes. Not for personal data.
+
+        A flat object of up to 25 members, each a string of at most 255 characters, under a key of
+        1 to 64 letters, digits, `_`, `.` or `-`. Keys and values together are at most 3072 bytes
+        of UTF-8; a larger `context` is refused with `validation-error`, code `context-too-large`.
+        Nothing is cut off.
+
+        Epistola does not read it: it is not available to templates, not logged, traced or
+        indexed, and it is removed with the job. A server before 2.2 ignores it, and the result
+        then carries no `context`. Omitted or null: no context.
+      example:
+        caseId: ZAAK-2026-0042
+        notifyReference: 6f1c2a90
 
 InteractiveGenerationRequest:
   type: object
@@ -588,6 +615,33 @@ BatchGenerationItem:
         Omit to default to the request ID.
       maxLength: 255
       example: "order-7890"
+    context:
+      type: [object, "null"]
+      maxProperties: 25
+      propertyNames:
+        pattern: '^[A-Za-z0-9_.-]+$'
+        minLength: 1
+        maxLength: 64
+      additionalProperties:
+        type: string
+        maxLength: 255
+      description: |
+        Data of the caller's own, passed through: Epistola stores it with the job and returns it
+        unchanged on the item's result line from `collectGenerationResults` and on the item when the
+        job's items are read. Use it for what the caller needs to act on the result without keeping state
+        of its own: references such as ids, keys and codes. Not for personal data.
+
+        A flat object of up to 25 members, each a string of at most 255 characters, under a key of
+        1 to 64 letters, digits, `_`, `.` or `-`. Keys and values together are at most 3072 bytes
+        of UTF-8; a larger `context` is refused with `validation-error`, code `context-too-large`.
+        Nothing is cut off.
+
+        Epistola does not read it: it is not available to templates, not logged, traced or
+        indexed, and it is removed with the job. A server before 2.2 ignores it, and the result
+        then carries no `context`. Omitted or null: no context.
+      example:
+        caseId: ZAAK-2026-0042
+        notifyReference: 6f1c2a90
 
 GenerateBatchRequest:
   type: object
@@ -811,6 +865,20 @@ DocumentGenerationItemDto:
       description: |
         JSON Pointers (RFC 6901) into `data` where it differs from what the caller sent, fields the
         person cleared included; set and null exactly when `data` is (alpha).
+      example: null
+    context:
+      type: [object, "null"]
+      maxProperties: 25
+      propertyNames:
+        pattern: '^[A-Za-z0-9_.-]+$'
+        minLength: 1
+        maxLength: 64
+      additionalProperties:
+        type: string
+        maxLength: 255
+      description: |
+        The `context` the request gave for this item, unchanged. Null or absent when it gave none, and
+        from a server before 2.2.
       example: null
   example:
     itemId: "660e8400-e29b-41d4-a716-446655440001"

@@ -8,7 +8,8 @@ why: >
   A municipality mailing every resident sends batches of up to 10000 items; to find the letters
   that failed, a caller lists the job's items with `status=failed`, a page at a time. The client
   must send the status as its wire value and the page and size it was given, and read each item,
-  a failed one's missing document as null, and the page's total.
+  a failed one's missing document as null, its `context` (missing on an item whose request gave
+  none), and the page's total.
 
 action:
   name: list-generation-job-items
@@ -39,6 +40,7 @@ script:
           errorMessage: Data does not satisfy the template's data contract
           documentId: null
           createdAt: "2026-10-29T08:00:00Z"
+          context: { caseId: ZAAK-2026-0003, notify.reference: n-3 }
         - itemId: 660e8400-e29b-41d4-a716-446655440004
           registry: exchange.epistola.app
           namespace: gemeente-x
@@ -67,4 +69,6 @@ expect:
     statuses: failed,failed
     documentIds: null,null
     correlationIds: bsn-000000003,bsn-000000004
+    # Each item's context as key=value sorted by key and joined with &, null when missing.
+    contexts: caseId=ZAAK-2026-0003&notify.reference=n-3;null
     total: '12'

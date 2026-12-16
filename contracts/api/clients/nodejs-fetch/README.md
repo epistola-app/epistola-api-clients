@@ -266,6 +266,25 @@ await new EnvironmentsApi(client).deployCatalogRelease({
 })
 ```
 
+## Your context, back with the result
+
+A request can carry a `context` of your own (2.2): references the result gives back unchanged as
+`result.context`, on every status, so the handler can act without looking anything up. Use it for
+references (ids, keys, codes), not personal data. At most 25 string members, 3072 bytes in all;
+a server before 2.2 ignores it and returns none.
+
+```ts
+await new GenerationApi(client).generateDocument({
+  tenantKey: 'acme',
+  generateDocumentRequest: {
+    namespace: 'acme', catalogKey: 'letters', templateKey: 'decision',
+    data: { caseNumber: 'Z-2026-0412' },
+    context: { caseId: 'Z-2026-0412', notifyReference: '6f1c2a90' },
+  },
+})
+// later, in the result handler: result.context?.caseId
+```
+
 ## Result collection
 
 ```ts

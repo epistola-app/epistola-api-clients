@@ -81,6 +81,10 @@ class GenerationResult:
     #: JSON Pointers into ``data`` where it differs from what the caller sent; set and ``None``
     #: exactly when ``data`` is (alpha). Left out of the hash, being a list.
     edited_fields: Optional[List[str]] = field(default=None, hash=False)
+    #: The ``context`` the generation request gave, unchanged: the caller's own references, on
+    #: every status. ``None`` when the request gave none, and from a server before 2.2. Left out
+    #: of the hash, being a dict.
+    context: Optional[Dict[str, str]] = field(default=None, hash=False)
 
 
 @dataclass(frozen=True)
@@ -541,6 +545,7 @@ def _parse_result(node: dict) -> GenerationResult:
         cancel_reason=node.get("cancelReason"),
         data=node.get("data"),
         edited_fields=node.get("editedFields"),
+        context=node.get("context"),
     )
 
 

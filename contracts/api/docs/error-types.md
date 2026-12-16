@@ -240,6 +240,7 @@ generated into every client as `KnownValidationCodes`.
 | `catalog-data-example-cycle` | domain | an example takes its value from itself, directly or through other examples |
 | `source-url-not-allowed` | domain | a code list's source URL is not one this installation allows fetching from |
 | `url-not-allowed` | domain | a URL an interactive generation request shows or returns the person to (`returnUrl`, a link) is not on an origin this installation allows |
+| `context-too-large` | domain | a generation request's `context` is over 3072 bytes, counted as the UTF-8 bytes of its keys and values together |
 
 ## Resource modified (optimistic locking)
 

@@ -310,6 +310,7 @@ def _collect(base_url: str, config: dict) -> None:
             "cancelReasons": ",".join(_show(result.cancel_reason) for result in handled),
             "dataMembers": ";".join(_data_members(result.data) for result in handled),
             "editedFields": ";".join(_edited_fields(result.edited_fields) for result in handled),
+            "contexts": ";".join(_context(result.context) for result in handled),
         },
     )
 
@@ -332,6 +333,7 @@ def _generate_document(base_url: str, config: dict) -> None:
             "environmentKey",
             "correlationId",
             "routingKey",
+            "context",
         )
         if name in config
     }
@@ -534,6 +536,7 @@ def _list_generation_job_items(base_url: str, config: dict) -> None:
             "cancelReasons": ",".join(_show(_enum(item.cancel_reason)) for item in response.items),
             "dataMembers": ";".join(_data_members(item.data) for item in response.items),
             "editedFields": ";".join(_edited_fields(item.edited_fields) for item in response.items),
+            "contexts": ";".join(_context(item.context) for item in response.items),
             "total": _show(response.page.total),
         },
     )
@@ -2006,6 +2009,14 @@ def _show(value) -> str:
     """Renders a missing value the way the other drivers' languages print theirs, so the harness
     compares one spelling rather than four."""
     return "null" if value is None else str(value)
+
+
+def _context(context) -> str:
+    """A generation ``context`` as its members sorted by key, ``key=value`` joined by ``&``, so the
+    harness compares one spelling whatever order a language keeps a map in; ``null`` when missing."""
+    if context is None:
+        return "null"
+    return "&".join(f"{key}={context[key]}" for key in sorted(context))
 
 
 def _show_bool(value) -> str:

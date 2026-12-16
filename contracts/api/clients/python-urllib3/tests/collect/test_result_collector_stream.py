@@ -36,6 +36,7 @@ RESULTS = [
         "data": {"caseNumber": "Z-2026-0412", "amountDue": 19.99, "lines": 3, "paid": False, "note": None,
                  "citizen": {"name": "J. Jansen"}, "tags": ["objection", 1]},
         "editedFields": ["/citizen/name", "/note"],
+        "context": {"caseId": "ZAAK-2026-0042", "notify.reference": "6f1c-2a90", "empty": ""},
     },
     {
         "sequence": 502,
@@ -45,6 +46,7 @@ RESULTS = [
         "namespace": "team-a",
         "catalogKey": "invoices",
         "version": None,
+        "context": {"caseId": "ZAAK-2026-0043"},
     },
     {
         "sequence": 503,
@@ -57,6 +59,7 @@ RESULTS = [
         "cancelReason": "expired",
         "data": None,
         "editedFields": None,
+        "context": None,
     },
 ]
 META = {"_meta": True, "hasMore": True, "resultCount": 3, "partitions": {"total": 8, "mine": [0, 3], "hash": "murmur3"}}
@@ -189,13 +192,24 @@ def test_each_result_carries_the_data_the_person_completed_as_sent(server):
     assert (handled[2].data, handled[2].edited_fields) == (None, None)
 
 
+def test_each_result_carries_the_context_its_request_gave(server):
+    handled = []
+
+    _collector(server, handled).collect_once()
+
+    # On every status, unchanged, an empty value included; an explicit null reads as None.
+    assert handled[0].context == {"caseId": "ZAAK-2026-0042", "notify.reference": "6f1c-2a90", "empty": ""}
+    assert handled[1].context == {"caseId": "ZAAK-2026-0043"}
+    assert handled[2].context is None
+
+
 def test_a_result_with_data_is_still_hashable(server):
     handled = []
 
     _collector(server, handled).collect_once()
 
-    # data and edited_fields are a dict and a list; they are left out of the hash so a result can
-    # still go in a set, as it could before they were added.
+    # data, edited_fields and context are a dict, a list and a dict; they are left out of the hash so
+    # a result can still go in a set, as it could before they were added.
     assert len({*handled, *handled}) == 3
 
 

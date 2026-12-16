@@ -417,7 +417,25 @@ public final class Driver {
                         "editedFields",
                                 handled.stream()
                                         .map(result -> editedFields(result.getEditedFields()))
+                                        .collect(Collectors.joining(";")),
+                        "contexts",
+                                handled.stream()
+                                        .map(result -> context(result.getContext()))
                                         .collect(Collectors.joining(";"))));
+    }
+
+    /**
+     * A generation {@code context} as its members sorted by key, {@code key=value} joined by
+     * {@code &}, so the harness compares one spelling whatever order a language keeps a map in;
+     * {@code null} when missing.
+     */
+    private static String context(Map<String, String> context) {
+        if (context == null) {
+            return "null";
+        }
+        return new java.util.TreeMap<>(context).entrySet().stream()
+                .map(member -> member.getKey() + "=" + member.getValue())
+                .collect(Collectors.joining("&"));
     }
 
     /** A free-form {@code data} object's top-level member names, sorted and joined with {@code +}; {@code null} for none. */
@@ -456,6 +474,12 @@ public final class Driver {
                 .correlationId(optional(config, "correlationId"))
                 .routingKey(optional(config, "routingKey"))
                 .interactive(interactiveRequest(config));
+        // The caller's context, only when the scenario names one: an unset optional stays off the wire.
+        if (config.containsKey("context") && !config.isNull("context")) {
+            Map<String, String> context = new java.util.LinkedHashMap<>();
+            config.getJsonObject("context").forEach((key, value) -> context.put(key, ((jakarta.json.JsonString) value).getString()));
+            request.context(context);
+        }
         // Attribute criteria, only when the scenario names them: an unset optional stays off the wire.
         if (config.containsKey("attributes") && !config.isNull("attributes")) {
             request.attributes(config.getJsonArray("attributes").getValuesAs(JsonObject.class).stream()
@@ -745,6 +769,7 @@ public final class Driver {
                         "cancelReasons", items.stream().map(item -> String.valueOf(item.getCancelReason())).collect(Collectors.joining(",")),
                         "dataMembers", items.stream().map(item -> dataMembers(item.getData())).collect(Collectors.joining(";")),
                         "editedFields", items.stream().map(item -> editedFields(item.getEditedFields())).collect(Collectors.joining(";")),
+                        "contexts", items.stream().map(item -> context(item.getContext())).collect(Collectors.joining(";")),
                         "total", String.valueOf(response.getPage().getTotal())));
     }
 

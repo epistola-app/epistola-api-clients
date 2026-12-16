@@ -400,7 +400,8 @@ public sealed class ResultCollector
         CompletedAt: node["completedAt"]?.Value<string>(),
         CancelReason: node["cancelReason"]?.Value<string>(),
         Data: FreeForm(node["data"]),
-        EditedFields: (node["editedFields"] as JArray)?.Select(field => field.Value<string>() ?? string.Empty).ToList());
+        EditedFields: (node["editedFields"] as JArray)?.Select(field => field.Value<string>() ?? string.Empty).ToList(),
+        Context: (node["context"] as JObject)?.Properties().ToDictionary(member => member.Name, member => member.Value.Value<string>() ?? string.Empty));
 
     /// <summary>
     /// Parses one NDJSON line, reading date-like strings as the strings they are. Newtonsoft's
@@ -573,6 +574,11 @@ public sealed class ResultCollector
     /// <c>data</c>. <see cref="EditedFields"/> are the JSON Pointers into <see cref="Data"/> where
     /// it differs from what the caller sent, set and null exactly when <see cref="Data"/> is.
     /// </para>
+    /// <para>
+    /// <see cref="Context"/> is the <c>context</c> the generation request gave, unchanged: the
+    /// caller's own references, on every status. Null when the request gave none, and from a server
+    /// before 2.2.
+    /// </para>
     /// </remarks>
     public sealed record GenerationResult(
         long Sequence,
@@ -597,7 +603,8 @@ public sealed class ResultCollector
         string? CompletedAt,
         string? CancelReason = null,
         object? Data = null,
-        IReadOnlyList<string>? EditedFields = null);
+        IReadOnlyList<string>? EditedFields = null,
+        IReadOnlyDictionary<string, string>? Context = null);
 
     /// <summary>The outcome of one collection call.</summary>
     public sealed record CollectResult(int Count, bool HasMore);

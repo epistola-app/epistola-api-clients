@@ -11,6 +11,19 @@ libraries.
 
 ### Added
 
+- **`context` on a generation request** (epistola-suite#1590): data of the caller's own that
+  Epistola stores with the job and returns unchanged on the result line from
+  `collectGenerationResults`, on every status, and on the job's items, so a caller that keeps no
+  state can act on a result without fetching its context again. On `GenerateDocumentRequest` and
+  each `BatchGenerationItem`; out on `GenerationResult` and `DocumentGenerationItemDto`. A flat
+  object of at most 25 string members, keys of 1 to 64 letters, digits, `_`, `.` or `-`, values of
+  at most 255 characters, and at most 3072 bytes of UTF-8 for keys and values together; a larger one
+  is refused with `validation-error`, new code `context-too-large`, and nothing is cut off. Meant
+  for references, not personal data: Epistola does not read it, log it, trace it or index it, and
+  removes it with the job. A server before 2.2 ignores it and returns none. Not yet on a batch as a
+  whole, or on the generated document. The Kotlin, .NET and Python result collectors read it
+  (`context`, `Context`), as the Jakarta and Node.js ones do through the generated model; three
+  conformance scenarios hold all five clients to sending it as given and reading it back.
 - **Catalog wire v9: data types** (contract ADR 0009). A `dataType` resource holds one reusable JSON
   Schema that data contracts, stencil parameter schemas and other data types include with
   `$ref: epistola:dataType/{key}`, or `epistola:dataType/{alias}/{key}` for another catalog. An

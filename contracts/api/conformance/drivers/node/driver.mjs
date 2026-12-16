@@ -245,7 +245,20 @@ async function collect(baseUrl, config) {
       .map((r) => `${show(r.registry)}/${show(r.namespace)}/${show(r.catalogKey)}@${show(r.version)}#${show(r.releaseId)}:${show(r.releaseName)}`)
       .join(','),
     ...enteredDataFields(handled),
+    contexts: handled.map((r) => context(r.context)).join(';'),
   })
+}
+
+/**
+ * A generation `context` as its members sorted by key, `key=value` joined by `&`, so the harness
+ * compares one spelling whatever order a language keeps a map in; `null` when missing.
+ */
+function context(value) {
+  if (value == null) return 'null'
+  return Object.keys(value)
+    .sort()
+    .map((key) => `${key}=${value[key]}`)
+    .join('&')
 }
 
 /**
@@ -272,6 +285,7 @@ async function generateDocument(baseUrl, config) {
   // Attribute criteria pass through as the scenario writes them: each member it leaves out stays out.
   if (config.attributes !== undefined) request.attributes = config.attributes
   if (config.interactive !== undefined) request.interactive = interactiveRequest(config.interactive)
+  if (config.context !== undefined) request.context = config.context
   await sendGeneration(baseUrl, config, request)
 }
 
@@ -418,6 +432,7 @@ async function listGenerationJobItems(baseUrl, config) {
     documentIds: response.items.map((item) => show(item.documentId)).join(','),
     correlationIds: response.items.map((item) => show(item.correlationId)).join(','),
     ...enteredDataFields(response.items),
+    contexts: response.items.map((item) => context(item.context)).join(';'),
     total: show(response.page.total),
   })
 }
