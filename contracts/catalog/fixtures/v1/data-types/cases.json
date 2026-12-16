@@ -1697,10 +1697,7 @@
           "explanation": {
             "$ref": "https://epistola.app/schemas/richtext-block-v2.json",
             "x-epistola-texts": {
-              "tags": [
-                "decision"
-              ],
-              "from": []
+              "sources": [{ "tags": ["decision"] }]
             }
           }
         }

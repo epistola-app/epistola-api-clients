@@ -1293,7 +1293,7 @@ class CatalogValidatorTest {
         val value = CatalogValidationCodes.TEMPLATE_TEXT_VALUE_INVALID
         val missing = CatalogValidationCodes.RESOURCE_REFERENCE_MISSING
         val undeclared = CatalogValidationCodes.DEPENDENCY_CATALOG_UNDECLARED
-        val field = mapOf("\$ref" to TextFields.FIELD_SCHEMA, TextFields.TEXTS to mapOf("tags" to listOf("explanation")))
+        val field = mapOf("\$ref" to TextFields.FIELD_SCHEMA, TextFields.TEXTS to mapOf("sources" to listOf(mapOf("tags" to listOf("explanation")))))
         fun report(explanation: Map<String, Any?>, examples: List<DataExampleEntry> = emptyList()): List<CatalogValidationFinding> {
             val template = TemplateResource(
                 "letter",
@@ -1335,15 +1335,24 @@ class CatalogValidatorTest {
         val valid = report(field, example("explanation" to doc(standardText("objection-upheld"), paragraph(text("Own words.")))))
         assertTrue(valid.codes().none { it in setOf(invalid, value, missing, undeclared) }, valid.toString())
 
-        assertTrue(invalid !in report(field + (TextFields.TEXTS to emptyMap<String, Any?>())).codes(), "without tags a field takes every text that fits")
-        assertTrue(missing !in report(field + (TextFields.TEXTS to mapOf("tags" to listOf("nowhere")))).codes(), "a tag no text carries is no finding")
-        assertTrue(invalid in report(mapOf("type" to "string", TextFields.TEXTS to mapOf("tags" to listOf("x")))).codes(), "only rich text offers texts")
+        fun sources(vararg entries: Map<String, Any?>) = field + (TextFields.TEXTS to mapOf("sources" to entries.toList()))
+        assertTrue(invalid !in report(sources(emptyMap())).codes(), "without selectors a source takes every eligible text")
+        assertTrue(missing !in report(sources(mapOf("tags" to listOf("nowhere")))).codes(), "a tag no text carries is no finding")
+        assertTrue(invalid in report(mapOf("type" to "string", TextFields.TEXTS to mapOf("sources" to listOf(emptyMap<String, Any?>())))).codes(), "only rich text offers texts")
         assertTrue(invalid in report(field + (TextFields.TEXTS to listOf("explanation"))).codes(), "an offer is an object")
-        assertTrue(invalid in report(field + (TextFields.TEXTS to mapOf("texts" to listOf("objection-upheld")))).codes(), "an offer names no text by key")
-        assertTrue(invalid in report(field + (TextFields.TEXTS to mapOf("tags" to listOf("a", "a")))).codes(), "a tag is named once")
-        assertTrue(invalid in report(field + (TextFields.TEXTS to mapOf("from" to listOf("Not An Alias")))).codes(), "from names catalogs by alias")
-        assertTrue(undeclared in report(field + (TextFields.TEXTS to mapOf("from" to listOf("shared")))).codes(), "a catalog it takes texts from is one the catalog declares")
+        assertTrue(invalid in report(field + (TextFields.TEXTS to mapOf("tags" to listOf("explanation"), "from" to listOf("shared")))).codes(), "legacy selectors are refused")
+        assertTrue(invalid in report(sources(mapOf("tags" to listOf("a", "a")))).codes(), "a tag is named once")
+        assertTrue(invalid in report(sources(mapOf("catalog" to "Not An Alias"))).codes(), "a source names a catalog alias")
+        assertTrue(undeclared in report(sources(mapOf("catalog" to "shared"))).codes(), "a catalog is declared")
 
+        val explicit = sources(mapOf("texts" to listOf("objection-upheld")))
+        assertTrue(report(explicit).codes().none { it in setOf(invalid, missing) }, "explicit keys are supported")
+        assertTrue(report(sources(mapOf("catalog" to "*", "texts" to listOf("objection-upheld")))).codes().none { it in setOf(invalid, missing, undeclared) }, "wildcard includes own without declaring a literal star alias")
+        assertTrue(missing in report(sources(mapOf("catalog" to "*", "texts" to listOf("missing-text")))).codes(), "wildcard keys must exist in a reachable catalog")
+        assertTrue(missing in report(sources(mapOf("texts" to listOf("missing-text")))).codes(), "listed keys must exist even without examples")
+        assertTrue(value in report(sources(mapOf("texts" to listOf("missing-text"))), example("explanation" to doc(standardText("objection-upheld")))).codes(), "a text must match a key or tag")
+        assertTrue(value in report(sources(mapOf("catalog" to "shared")), example("explanation" to doc(standardText("objection-upheld")))).codes(), "the own catalog is not implicit")
+        assertTrue(value !in report(sources(mapOf("tags" to listOf("other"), "texts" to listOf("objection-upheld"))), example("explanation" to doc(standardText("objection-upheld")))).codes(), "keys and tags are additive")
         assertTrue(missing in report(field, example("explanation" to doc(standardText("nowhere-text")))).codes(), "a text an example names is there")
         assertTrue(value in report(field, example("remark" to doc(standardText("objection-upheld")))).codes(), "a field without an offer takes no text")
         assertTrue(value in report(field, example("explanation" to doc(standardText("objection-upheld", catalog = "shared")))).codes(), "nor one of a catalog it does not name")
@@ -1352,7 +1361,7 @@ class CatalogValidatorTest {
 
     @Test
     fun `only a template's own data contract offers texts`() {
-        val offer = mapOf("\$ref" to TextFields.FIELD_SCHEMA, TextFields.TEXTS to mapOf("tags" to listOf("explanation")))
+        val offer = mapOf("\$ref" to TextFields.FIELD_SCHEMA, TextFields.TEXTS to mapOf("sources" to listOf(mapOf("tags" to listOf("explanation")))))
         val dataType = DataTypeResource("letter-part", "Letter part", schema = mapOf("type" to "object", "properties" to mapOf("explanation" to offer)))
         val stencil = StencilResource("closing", "Closing", content = validDocument(), parameterSchema = mapOf("type" to "object", "properties" to mapOf("explanation" to offer)))
         val report = CatalogValidator.validate(

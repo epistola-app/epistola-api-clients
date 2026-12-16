@@ -1327,10 +1327,13 @@ TextOptionsResponse:
   type: object
   description: |
     The texts a rich-text field offers in the release and variant the request selects, each filled in
-    from the data sent. A text is offered when it carries one of the field's tags (any text, when the
-    field names none), it is in the template's catalog or one the field takes texts from, it has
-    wording in the letter's language, and it has no data type or the template's data contract has a
-    field of its data type.
+    from the data sent. A text is offered when it matches one of the field's sources: a declared
+    catalog alias (the own catalog when omitted, or own plus all declared dependencies for `*`),
+    with an explicit text key or any matching tag; neither selector means all texts of that source.
+    A wildcard never searches unrelated tenant catalogs. Sources are unioned, with no implicit own
+    catalog, and options are deduplicated by resolved catalog, text and subject. A text must also have wording in the letter's
+    language and have no data type or a matching field in the template's data contract. The source
+    policy is shared by every variant; clients ask this endpoint rather than evaluating it.
   required:
     - variant
     - language

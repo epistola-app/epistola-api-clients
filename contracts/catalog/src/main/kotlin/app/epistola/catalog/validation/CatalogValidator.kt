@@ -755,6 +755,21 @@ object ResourceValidator {
         TextFields.inSchema(dataModel).forEach { field ->
             val at = "$path.dataModel#${field.schemaPath}"
             field.problems.forEach { findings.error(CatalogValidationCodes.TEMPLATE_TEXT_FIELD_INVALID, at, it) }
+            field.offer?.sources?.forEachIndexed { sourceIndex, source ->
+                source.texts.forEachIndexed { keyIndex, key ->
+                    val where = "$at/${TextFields.TEXTS}/sources/$sourceIndex/texts/$keyIndex"
+                    if (source.catalog != "*") {
+                        validateReference(CatalogResourceReference("text", key, source.catalog), context, where, findings)
+                    } else {
+                        // A wildcard key must exist in at least one reachable catalog. An unavailable
+                        // dependency graph stays unknown, as it does for other external references.
+                        val candidates = listOf(CatalogResourceReference("text", key)) + context.catalogDependencies.orEmpty().map { CatalogResourceReference("text", key, it.alias) }
+                        if (context.catalogDependencies != null && candidates.all { resolveReference(it, context) == ResourceResolution.MISSING }) {
+                            findings.error(CatalogValidationCodes.RESOURCE_REFERENCE_MISSING, where, "text resource '$key' cannot be resolved in the own catalog or its declared dependencies")
+                        }
+                    }
+                }
+            }
             if (!field.isRichText) return@forEach
             examples.forEachIndexed { index, example ->
                 TextFields.valuesAt(example.data, field.dataPath).forEach { (dataPath, value) ->
@@ -768,12 +783,19 @@ object ResourceValidator {
                                 where,
                                 "names the standard text '$key', but field '${field.dataPath}' offers no texts (${TextFields.TEXTS})",
                             )
-                            block.catalog != null && block.catalog !in field.offer.from -> findings.error(
+                            !field.offer.includes(block.catalog) -> findings.error(
                                 CatalogValidationCodes.TEMPLATE_TEXT_VALUE_INVALID,
                                 where,
                                 "names the standard text '$key' of catalog '${block.catalog}', which field '${field.dataPath}' takes no texts from",
                             )
-                            else -> validateReference(CatalogResourceReference("text", key, block.catalog), context, where, findings)
+                            else -> {
+                                validateReference(CatalogResourceReference("text", key, block.catalog), context, where, findings)
+                                val local = block.catalog == null
+                                val text = if (local) context.resources["text/$key"] as? TextResource else null
+                                if (text != null && !field.offer.takes(block.catalog, key, text.tags)) {
+                                    findings.error(CatalogValidationCodes.TEMPLATE_TEXT_VALUE_INVALID, where, "standard text '$key' matches none of field '${field.dataPath}' sources")
+                                }
+                            }
                         }
                     }
                 }

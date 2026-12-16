@@ -40,23 +40,22 @@ libraries.
   (`dataType: { "$ref": "epistola:dataType/…" }`, optional for a text of words and blanks only). It
   holds its wording per language in `alternatives`, each a `language` (BCP 47) and `content` (a
   `text-content-v1` document). A field of a template's data contract typed `richtext-block-v2` offers
-  texts with `x-epistola-texts: { "tags": [...], "from": [...] }`: those carrying one of the tags
-  (every text, without tags), of the template's own catalog and of the catalogs `from` names by
-  alias. An offer names no text by key, and is refused in a data type and in a stencil's parameters.
-  The validator checks a text's alternatives, its data type and its placeholders (an id used once, a
-  path that is a single value of the data type outside any list, a format that fits the value), an
-  offer's shape and place, and that a data example names texts only in a field that offers them; eight
-  finding codes. `TextFields` holds these rules for a consumer: `placeholdersIn`,
-  `placeholderProblems`, `standardTextsIn`, `marksIn`, `dataProblems`. `DataContracts.dataTypeFields`
-  lists every place in a schema's data that is of a data type, with the data type's identity, so a
-  consumer can find the fields of the same data type whatever alias each side uses.
-- **`getTextOptions`** (`POST /tenants/{tenantKey}/documents/text-options`): the texts one rich-text
-  field of a template offers, in the release and variant selected as `generateDocument` selects them,
-  each filled in from the data sent. A text's `content` holds a `field` node per placeholder with its
-  `id`, `label` and the `value` to show; `missing` lists what the data leaves unfilled (`missing` or
-  `blank`); `block` is the `standardText` block to put in the field's value. `tags`, `query` and
-  `limit` narrow the answer, and `total` says how many there are. The answer names the release and
-  variant, so the client generates with the same ones.
+  texts with `x-epistola-texts: { "sources": [...] }`. Each source names a declared `catalog` alias
+  (omitted for the own catalog, `*` for own plus all declared dependencies), explicit `texts` keys
+  and/or `tags`. A wildcard never searches unrelated tenant catalogs. Keys and tags are additive;
+  neither selector means every eligible text in that source. Sources are unioned without implicitly
+  including the own catalog. Empty selectors and malformed sources are refused, and listed keys
+  must exist even without examples. The policy is shared across variants. `text-offer-v1.json`,
+  generated TypeScript types and shared Kotlin/npm fixtures define its shape and matching rules.
+  The validator also checks text alternatives, data types, placeholders, and text references in
+  examples. Offers remain forbidden in data types and stencil parameters. `TextFields` exports the
+  Kotlin rules; npm exports `textOfferProblems` and `textOfferTakes`. `DataContracts.dataTypeFields`
+  locates typed subjects by identity, independent of aliases.
+- **`getTextOptions`** (`POST /tenants/{tenantKey}/documents/text-options`): resolves the source
+  policy, data-type compatibility and letter language on the server. Each option has filled content
+  with placeholder ids and displayed values, missing-value information, and the block to submit.
+  Clients neither resolve catalog selectors nor evaluate placeholders. The response names the
+  release and variant to use for generation; `tags`, `query` and `limit` narrow the answer.
 - **Catalog wire v9: data types** (contract ADR 0009). A `dataType` resource holds one reusable JSON
   Schema that data contracts, stencil parameter schemas and other data types include with
   `$ref: epistola:dataType/{key}`, or `epistola:dataType/{alias}/{key}` for another catalog. An

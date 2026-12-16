@@ -92,7 +92,7 @@ object SchemaDialectsCases {
     private val since6Bad = """{"k":2,"c":[1],"long":1}"""
     private val since7 = """{"if":{"type":"integer"},"then":{"minimum":10},"else":{"type":"string"},"${'$'}comment":"c","readOnly":false}"""
     private val refSibling = """{"definitions":{"s":{"type":"string"}},"properties":{"a":{"${'$'}ref":"#/definitions/s","maxLength":1}}}"""
-    private val refExtension = """{"definitions":{"s":{"type":"string","maxLength":1}},"properties":{"a":{"${'$'}ref":"#/definitions/s","x-epistola-texts":{"tags":["decision"]}}}}"""
+    private val refExtension = """{"definitions":{"s":{"type":"string","maxLength":1}},"properties":{"a":{"${'$'}ref":"#/definitions/s","x-epistola-texts":{"sources":[{"tags":["decision"]}]}}}}"""
     private val refAnnotated = """{"definitions":{"s":{"type":"string","maxLength":1}},"properties":{"a":{"${'$'}ref":"#/definitions/s","description":"d","title":"t"}}}"""
     private val rootRef = """{"${'$'}ref":"#/definitions/o","definitions":{"o":{"type":"object","required":["a"]}}}"""
     private val email = """{"type":"object","properties":{"e":{"type":"string","format":"email"},"d":{"type":"string","format":"date"}}}"""

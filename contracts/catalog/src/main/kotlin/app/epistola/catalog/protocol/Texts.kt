@@ -76,13 +76,14 @@ data class TextAlternative(
  * of the text's data type, optionally with a `format`; with an `expression` it is what that gives,
  * read against the data type; with neither it is a blank, which a person replaces with words.
  *
- * **A field's offer** says which texts it takes: those carrying one of `tags` (every text, when it
- * names none), of the template's own catalog and of the catalogs it names by alias in `from`.
+ * **A field's offer** is a union of sources, each naming a catalog (omitted for its own),
+ * explicit text keys and/or tags. Keys and tags are additive within that source; a source with
+ * neither selector takes every eligible text. The own catalog is never included implicitly.
  *
  * ```json
  * "explanation": {
  *   "$ref": "https://epistola.app/schemas/richtext-block-v2.json",
- *   "x-epistola-texts": { "tags": ["explanation"], "from": ["shared"] }
+ *   "x-epistola-texts": { "sources": [{ "catalog": "shared", "tags": ["explanation"] }] }
  * }
  * ```
  *
@@ -116,19 +117,23 @@ object TextFields {
     /** The formats of a value that is text and not a date. */
     val TEXT_FORMATS: List<String> = listOf("uppercase", "lowercase", "capitalized")
     const val MAX_TAGS: Int = 50
-    const val MAX_FROM: Int = 20
+    const val MAX_SOURCES: Int = 20
+    const val MAX_TEXTS: Int = 500
     const val TAG_MAX_LENGTH: Int = 50
 
     /** The scalar JSON types a placeholder can print. */
     private val SIMPLE_TYPES = setOf("string", "number", "integer", "boolean")
 
-    /**
-     * What a field offers: texts carrying one of [tags], or every text when it names none, of the
-     * template's own catalog and of the catalogs [from] names by alias.
-     */
-    data class Offer(val tags: List<String>, val from: List<String>) {
-        /** Whether a text carrying [textTags] is one this offer takes. */
-        fun takes(textTags: List<String>): Boolean = tags.isEmpty() || textTags.any { it in tags }
+    /** One source: [catalog] is a declared alias, `*` for own plus declared catalogs, or null for own only. */
+    data class Source(val catalog: String?, val tags: List<String>, val texts: List<String>) {
+        fun takes(key: String, textTags: List<String>): Boolean = (tags.isEmpty() && texts.isEmpty()) || key in texts || textTags.any { it in tags }
+    }
+
+    /** Union of sources; consumers deduplicate by resolved catalog and text identity. */
+    data class Offer(val sources: List<Source>) {
+        fun takes(catalog: String?, key: String, tags: List<String>): Boolean = sources.any { (it.catalog == "*" || it.catalog == catalog) && it.takes(key, tags) }
+
+        fun includes(catalog: String?): Boolean = sources.any { it.catalog == "*" || it.catalog == catalog }
     }
 
     /**
@@ -365,17 +370,37 @@ object TextFields {
     ): Field {
         val problems = mutableListOf<String>()
         var offer: Offer? = null
-        when (val raw = node[TEXTS]) {
-            null -> Unit
-            is Map<*, *> -> {
-                (raw.keys.map { it.toString() } - setOf("tags", "from")).sorted().forEach { problems += "$TEXTS has no member '$it'" }
-                val tags = strings(raw["tags"], "tags", MAX_TAGS, problems) { tag ->
-                    if (tag.isBlank() || tag.length > TAG_MAX_LENGTH) "a tag is 1 to $TAG_MAX_LENGTH characters" else null
+        if (node.containsKey(TEXTS)) {
+            val raw = node[TEXTS] as? Map<*, *>
+            if (raw == null) {
+                problems += "$TEXTS is an object with sources"
+            } else {
+                (raw.keys.map { it.toString() } - setOf("sources")).sorted().forEach { problems += "$TEXTS has no member '$it'" }
+                val entries = raw["sources"] as? List<*>
+                if (entries == null || entries.isEmpty() || entries.size > MAX_SOURCES) {
+                    problems += "$TEXTS.sources lists 1 to $MAX_SOURCES sources"
+                } else {
+                    if (entries.distinct().size != entries.size) problems += "$TEXTS.sources lists each source once"
+                    val sources = entries.mapIndexedNotNull { index, entry ->
+                        val source = entry as? Map<*, *>
+                        if (source == null) {
+                            problems += "$TEXTS.sources[$index] is an object"
+                            return@mapIndexedNotNull null
+                        }
+                        (source.keys.map { it.toString() } - setOf("catalog", "tags", "texts")).sorted().forEach { problems += "source $index has no member '$it'" }
+                        val catalog = source["catalog"] as? String
+                        if (source.containsKey("catalog") && (catalog == null || (catalog != "*" && !CatalogAliases.isValid(catalog)))) problems += "source $index catalog is a catalog alias or *"
+                        val tags = strings(source, "tags", MAX_TAGS, problems) { tag ->
+                            if (tag.isBlank() || tag.codePointCount(0, tag.length) > TAG_MAX_LENGTH) "a tag is 1 to $TAG_MAX_LENGTH nonblank characters" else null
+                        }
+                        val texts = strings(source, "texts", MAX_TEXTS, problems) { key ->
+                            if (!CatalogKeys.isValid(key)) "'$key' is not a resource key" else null
+                        }
+                        Source(catalog, tags, texts)
+                    }
+                    if (problems.isEmpty()) offer = Offer(sources)
                 }
-                val from = strings(raw["from"], "from", MAX_FROM, problems) { alias -> if (!CatalogAliases.isValid(alias)) "'$alias' is not a catalog alias" else null }
-                offer = Offer(tags, from)
             }
-            else -> problems += "$TEXTS is an object with tags and from"
         }
         if (ref != FIELD_SCHEMA && node.containsKey(TEXTS)) {
             problems += "a field that offers texts is typed $FIELD_SCHEMA"
@@ -383,20 +408,21 @@ object TextFields {
         return Field(dataPath, schemaPath, ref, offer, problems)
     }
 
-    /** [raw], a list of strings under [member], each once and each passing [check]; the rest is a problem. */
+    /** A present selector under [member] is nonempty, unique and well formed; omission selects nothing itself. */
     private fun strings(
-        raw: Any?,
+        source: Map<*, *>,
         member: String,
         max: Int,
         problems: MutableList<String>,
         check: (String) -> String?,
     ): List<String> {
-        if (raw == null) return emptyList()
+        if (!source.containsKey(member)) return emptyList()
+        val raw = source[member]
         if (raw !is List<*>) {
             problems += "$TEXTS.$member is a list of strings"
             return emptyList()
         }
-        if (raw.size > max) problems += "$TEXTS.$member lists at most $max"
+        if (raw.isEmpty() || raw.size > max) problems += "$TEXTS.$member lists 1 to $max entries"
         val out = mutableListOf<String>()
         raw.forEach { entry ->
             val problem = if (entry is String) check(entry) else "$TEXTS.$member lists strings"
