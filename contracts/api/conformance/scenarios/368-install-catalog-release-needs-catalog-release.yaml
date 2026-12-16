@@ -1,0 +1,43 @@
+# SPDX-FileCopyrightText: Epistola Nederland B.V.
+#
+# SPDX-License-Identifier: EUPL-1.2
+
+id: install-catalog-release-needs-catalog-release
+title: Installing into a catalog the tenant has is refused without CATALOG_RELEASE, and says so
+why: >
+  Receiving a release into a catalog the tenant already has puts new content where its consumers
+  look, which is releasing: it needs `CATALOG_RELEASE` as well as `CATALOG_MANAGE` (#140). A caller
+  with only `CATALOG_MANAGE`, the tenant administrator, is refused with 403 `forbidden`. The
+  `requiredPermission` member is what tells them to ask a publisher rather than an administrator,
+  so a client that drops it on this operation leaves the caller guessing which role is missing.
+
+action:
+  name: install-catalog-release
+  config:
+    nodeId: conformance-node-1
+    tenantKey: acme-corp
+    registry: registry.gemeente-x.nl
+    namespace: huisstijl
+    catalogKey: branding
+    version: 1.5.0
+
+script:
+  - status: 403
+    contentType: application/problem+json
+    body:
+      type: https://epistola.app/errors/forbidden
+      title: Forbidden
+      status: 403
+      detail: "Missing required permission: CATALOG_RELEASE"
+      requiredPermission: CATALOG_RELEASE
+      tenantKey: acme-corp
+
+expect:
+  requestCount: 1
+  requests:
+    - method: POST
+      path: /api/tenants/acme-corp/catalogs/registry.gemeente-x.nl/huisstijl/branding/available-releases/1.5.0/install
+  report:
+    problemTypeSlug: forbidden
+    problemStatus: 403
+    problemRequiredPermission: CATALOG_RELEASE

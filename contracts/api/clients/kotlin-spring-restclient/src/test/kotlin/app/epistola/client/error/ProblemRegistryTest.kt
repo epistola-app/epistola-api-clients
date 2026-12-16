@@ -63,7 +63,8 @@ class ProblemRegistryTest {
         assertEquals("url-not-allowed", KnownValidationCodes.URL_NOT_ALLOWED)
         assertEquals("catalog-data-type-missing", KnownValidationCodes.CATALOG_DATA_TYPE_MISSING)
         assertEquals("context-too-large", KnownValidationCodes.CONTEXT_TOO_LARGE)
-        assertEquals(70, KnownValidationCodes.ALL.size)
+        assertEquals("interactive-generation-unavailable", KnownValidationCodes.INTERACTIVE_GENERATION_UNAVAILABLE)
+        assertEquals(71, KnownValidationCodes.ALL.size)
         assertEquals(KnownValidationCodes.ALL.size, KnownValidationCodes.ALL.toSet().size)
     }
 

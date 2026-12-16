@@ -67,6 +67,7 @@ const ACTIONS = {
   'create-catalog-release': createCatalogRelease,
   'list-catalog-releases': listCatalogReleases,
   'get-catalog-release': getCatalogRelease,
+  'get-template': getTemplate,
   'update-catalog-release': updateCatalogRelease,
   'set-catalog-release-theme-settings': setCatalogReleaseThemeSettings,
   'preview-catalog-draft-release': previewCatalogDraftRelease,
@@ -335,6 +336,7 @@ async function sendGeneration(baseUrl, config, request) {
       problemTypeSlug: error.typeSlug ?? '<null>',
       problemStatus: error.statusCode,
       problemTiedVariants: error.tiedVariants.join(','),
+      problemFieldCodes: error.errors.map((e) => `${e.field}:${show(e.code)}`).join(','),
     })
     return
   }
@@ -567,6 +569,7 @@ async function installCatalogRelease(baseUrl, config) {
       problemMissingDependencies: error.missingDependencies
         .map((d) => `${d.registry}/${d.namespace}/${d.catalogKey}@${d.version}:${d.reason}`)
         .join(','),
+      problemRequiredPermission: show(error.requiredPermission),
     })
     return
   }
@@ -748,6 +751,23 @@ async function listCatalogReleases(baseUrl, config) {
     createdFrom: items.map((v) => show(v.createdFrom)).join(','),
     behindCounts: items.map((v) => show(v.behind.length)).join(','),
     contentHashes: items.map((v) => show(v.contentHash)).join(','),
+  })
+}
+
+/** Reads one template (`getTemplate`), reporting its key and the theme it names. */
+async function getTemplate(baseUrl, config) {
+  const template = await new TemplatesApi(client(baseUrl, config)).getTemplate({
+    tenantKey: config.tenantKey,
+    registry: config.registry,
+    namespace: config.namespace,
+    catalogKey: config.catalogKey,
+    release: config.release,
+    templateKey: config.templateKey,
+  })
+  await report(baseUrl, {
+    key: show(template.key),
+    themeKey: show(template.theme?.key),
+    themeCatalogKey: show(template.theme?.catalogKey),
   })
 }
 

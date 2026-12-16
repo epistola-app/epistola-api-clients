@@ -147,6 +147,16 @@ TemplateDto:
         or no `$schema` not. A contract that includes a data type always has its formats checked,
         whatever this says. Every template stored before contract 2.2 has no setting.
       example: true
+    theme:
+      $ref: './catalogs.yaml#/CatalogThemeReference'
+      description: |
+        The template's own default theme, as its Default theme setting names it: a theme in the
+        catalog itself, or in a catalog the release declares as a dependency, named by the
+        declaration's alias. A render uses the variant's own theme when its template model
+        overrides it (`themeRef`), else this one, else the release's `defaultTheme`. It is part of
+        the template's catalog content (`themeKey` and `themeCatalogKey` in the archive). Absent
+        when the template names none. A server before 2.2 leaves it out; Epistola Suite may not
+        expose it yet.
   example:
     key: invoice
     tenantKey: acme-corp

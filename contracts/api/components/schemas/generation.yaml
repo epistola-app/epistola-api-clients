@@ -332,6 +332,15 @@ InteractiveGenerationRequest:
     How the person is asked to complete a generation request's data (alpha, contract ADR 0011).
     Every URL in it must match an origin the server allows, or the request is refused with 400
     `validation-error`, code `url-not-allowed`. The texts are shown as plain text.
+
+    A server that knows `interactive` but cannot serve a form for this tenant now (no public
+    address for forms, or interactive generation off for the tenant) refuses a request that needs
+    one, `trigger` `always` or `incomplete` with incomplete data, with 400 `validation-error` on
+    `interactive.trigger`, code `interactive-generation-unavailable`, rather than render the data
+    without the person the caller asked for. A caller can then drop `interactive`, or route the
+    case to a person another way. Such a server renders a request that needs no form (`incomplete`
+    with complete data) as usual, with no `interactive` in the response, as a server that predates
+    `interactive` does for every request (contract ADR 0011).
   required:
     - trigger
   properties:

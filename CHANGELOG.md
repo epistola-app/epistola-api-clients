@@ -76,11 +76,42 @@ libraries.
   `UpdateTemplateRequest`: whether data must match the formats its contract names. Null or
   omitted, the contract's dialect decides, as before.
 
+- **Validation code `interactive-generation-unavailable`** (#136): a server that knows
+  `interactive` but cannot serve a form for the tenant now (no public address for forms, or
+  interactive generation off for the tenant) refuses a request that needs one, `trigger: always` or
+  `incomplete` with incomplete data, with 400 `validation-error` on `interactive.trigger` and this
+  code, rather than render without the person the caller asked for. A caller can drop
+  `interactive` or route the case to a person another way. ADR 0011 amended. The `generate-document`
+  conformance action now reports a problem's field codes, and a scenario holds all five clients to
+  surfacing this one.
+- **A template's own default theme** (`TemplateDto.theme`, a `CatalogThemeReference`): the theme its
+  Default theme setting names, from the catalog itself or, by the dependency's alias, from another
+  catalog. A render uses it after the variant's own theme and before the release's default theme.
+  It was part of the template's catalog content (`themeKey` and `themeCatalogKey` in the archive)
+  but the API did not expose it, which the release's `defaultTheme` description said. Absent when
+  the template names none; a server that does not expose it yet leaves it out, which a client reads
+  as no theme. Conformance scenarios 396 and 397 read it in every client (a new driver action,
+  `get-template`).
+
 ### Changed
 
 - A `$ref` that is not a data type, a built-in schema id or a local pointer is refused from wire v9
   (`CATALOG_SCHEMA_REFERENCE_EXTERNAL`), and reported as a warning in content written before it.
   Such a reference never worked: it was not fetched, and validating against it threw.
+
+- **`CollectMeta.lastSequence` is `null` for an empty batch** (#146). The contract required an
+  integer, "the cursor position", but a consumer has one cursor per partition, and Epistola Suite
+  has always sent `null`. The generated Kotlin model (`Long`, now `Long?`) failed to read every
+  empty batch; the official result collectors never read the field and are unaffected. Clients
+  should accept a number from an older server too. The empty-batch conformance fixtures now send
+  `null`, and a new scenario checks that it is read and never acknowledged.
+- **Receiving a release into a catalog the tenant already has needs `CATALOG_RELEASE`** as well as
+  `CATALOG_MANAGE` (#140), as Epistola Suite enforces since 2.2.0 (EPIS-2026-011): a 403
+  `forbidden` with `requiredPermission` `CATALOG_RELEASE` otherwise. `importCatalog` and
+  `installRegistryRelease` say so; `installCatalogRelease`, which always installs into a catalog the
+  tenant has, now lists both in `x-required-permissions`. A first install, which creates the
+  catalog, needs `CATALOG_MANAGE` only. A conformance scenario checks every client surfaces the
+  missing permission on `installCatalogRelease`.
 
 ### Docs
 

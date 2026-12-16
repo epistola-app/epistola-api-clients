@@ -573,10 +573,14 @@ x-authorization:
       description: Read catalogs, their releases and drafts, and the releases available to install.
     - name: CATALOG_MANAGE
       grantedBy: [TENANT_ADMINISTRATOR]
-      description: Import catalogs, and install releases from a catalog's source or a release registry.
+      description: >-
+        Import catalogs, and install releases from a catalog's source or a release registry. A
+        release received into a catalog the tenant already has needs `CATALOG_RELEASE` as well.
     - name: CATALOG_RELEASE
       grantedBy: [CONTENT_PUBLISHER]
-      description: Release catalog drafts, and discard them.
+      description: >-
+        Release catalog drafts, and discard them. Receive a release into a catalog the tenant
+        already has, with `CATALOG_MANAGE`: that puts new content where its consumers look.
     - name: ENVIRONMENT_DEPLOY
       grantedBy: [CONTENT_PUBLISHER]
       description: Choose which releases an environment serves.
@@ -1213,6 +1217,10 @@ x-validation-codes:
       kind: domain
       description: >-
         A generation request's `context` is over 3072 bytes, counted as the UTF-8 bytes of its keys and values together.
+    - code: interactive-generation-unavailable
+      kind: domain
+      description: >-
+        A generation request needs a person to complete its data (`interactive.trigger` `always`, or `incomplete` with data that is incomplete), and this server cannot serve a form for this tenant now, such as when the installation has no public address for forms or interactive generation is off for the tenant.
 tags:
   - name: System
     description: |

@@ -165,7 +165,7 @@ Tenant roles are composable and non-hierarchical:
 | `CONTENT_AUTHOR` | `TEMPLATE_EDIT`, `THEME_EDIT`, `STENCIL_EDIT`, `REFERENCE_EDIT` |
 | `DOCUMENT_GENERATOR` | `DOCUMENT_GENERATE`, `DOCUMENT_VIEW` |
 | `DOCUMENT_READER` | `DOCUMENT_VIEW` |
-| `CONTENT_PUBLISHER` | `QUALITY_EDIT` (create, change and delete quality profiles, and change a template's or a release's quality binding, alpha: the rules gate releases), `CATALOG_RELEASE` (release and discard catalog drafts), `ENVIRONMENT_DEPLOY` (deploy and undeploy releases of catalogs, released ones and drafts, in environments), `CATALOG_PUBLISH` (publish released releases to a release registry, alpha: the release leaves the installation) |
+| `CONTENT_PUBLISHER` | `QUALITY_EDIT` (create, change and delete quality profiles, and change a template's or a release's quality binding, alpha: the rules gate releases), `CATALOG_RELEASE` (release and discard catalog drafts, and receive a release into a catalog the tenant already has, which needs catalog management as well), `ENVIRONMENT_DEPLOY` (deploy and undeploy releases of catalogs, released ones and drafts, in environments), `CATALOG_PUBLISH` (publish released releases to a release registry, alpha: the release leaves the installation) |
 | `TENANT_ADMINISTRATOR` | `TENANT_SETTINGS`, `CREDENTIALS_MANAGE`, `INTEGRATIONS_MANAGE`, `CATALOG_MANAGE`, `DIAGNOSTICS_VIEW`, `DIAGNOSTICS_MANAGE`, `AUDIT_VIEW`, `SUPPORT_REQUEST_HANDLE` |
 
 Reading content and reading what was generated from it are separate: `CONTENT_VIEWER` does not

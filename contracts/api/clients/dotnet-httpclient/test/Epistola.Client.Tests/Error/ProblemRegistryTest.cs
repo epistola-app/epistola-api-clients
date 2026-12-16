@@ -66,7 +66,8 @@ public class ProblemRegistryTest
         Assert.Equal("url-not-allowed", KnownValidationCodes.URL_NOT_ALLOWED);
         Assert.Equal("catalog-data-type-missing", KnownValidationCodes.CATALOG_DATA_TYPE_MISSING);
         Assert.Equal("context-too-large", KnownValidationCodes.CONTEXT_TOO_LARGE);
-        Assert.Equal(70, KnownValidationCodes.All.Count);
+        Assert.Equal("interactive-generation-unavailable", KnownValidationCodes.INTERACTIVE_GENERATION_UNAVAILABLE);
+        Assert.Equal(71, KnownValidationCodes.All.Count);
         Assert.Equal(KnownValidationCodes.All.Count, KnownValidationCodes.All.Distinct().Count());
     }
 }

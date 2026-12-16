@@ -22,7 +22,7 @@ const RESULTS = [
   { sequence: 503, requestId: '11111111-1111-4111-8111-000000000503', templateKey: 'invoice', registry: 'exchange.epistola.app', namespace: 'acme-corp', catalogKey: 'letters', version: '1.4.0', status: 'completed', completedAt: '2026-02-01T08:05:00Z' },
 ]
 const META = { _meta: true, hasMore: true, resultCount: 3, lastSequence: 503, partitions: { total: 8, mine: [0, 3], hash: 'murmur3' } }
-const EMPTY_META = { _meta: true, hasMore: false, resultCount: 0, lastSequence: 503, partitions: { total: 8, mine: [0, 3], hash: 'murmur3' } }
+const EMPTY_META = { _meta: true, hasMore: false, resultCount: 0, lastSequence: null, partitions: { total: 8, mine: [0, 3], hash: 'murmur3' } }
 
 function ndjson(lines: unknown[]): Buffer {
   return Buffer.from(lines.map((line) => JSON.stringify(line)).join('\n') + '\n', 'utf8')

@@ -114,6 +114,7 @@ def main() -> int:
         "create-catalog-release": _create_catalog_release,
         "list-catalog-releases": _list_catalog_releases,
         "get-catalog-release": _get_catalog_release,
+        "get-template": _get_template,
         "update-catalog-release": _update_catalog_release,
         "set-catalog-release-theme-settings": _set_catalog_release_theme_settings,
         "preview-catalog-draft-release": _preview_catalog_draft_release,
@@ -422,6 +423,7 @@ def _send_generate_document(base_url: str, config: dict, request: GenerateDocume
                 "problemTypeSlug": exc.type_slug or "<null>",
                 "problemStatus": exc.status_code,
                 "problemTiedVariants": ",".join(exc.tied_variants),
+                "problemFieldCodes": ",".join(f"{e.var_field}:{_show(e.code)}" for e in exc.errors),
             },
         )
         return
@@ -713,6 +715,7 @@ def _install_catalog_release(base_url: str, config: dict) -> None:
                     f"{d.registry}/{d.namespace}/{d.catalog_key}@{d.version}:{d.reason}"
                     for d in exc.missing_dependencies
                 ),
+                "problemRequiredPermission": _show(exc.required_permission),
             },
         )
         return
@@ -901,6 +904,20 @@ def _list_catalog_releases(base_url: str, config: dict) -> None:
             "createdFrom": ",".join(_show(v.created_from) for v in releases),
             "behindCounts": ",".join(str(len(v.behind)) for v in releases),
             "contentHashes": ",".join(_show(v.content_hash) for v in releases),
+        },
+    )
+
+
+def _get_template(base_url: str, config: dict) -> None:
+    """Reads one template (``getTemplate``), reporting its key and the theme it names."""
+    template = TemplatesApi(_client(base_url, config)).get_template(*_release_address(config), config["templateKey"])
+    theme = template.theme
+    _report(
+        base_url,
+        {
+            "key": _show(template.key),
+            "themeKey": _show(theme.key if theme else None),
+            "themeCatalogKey": _show(theme.catalog_key if theme else None),
         },
     )
 
