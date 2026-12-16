@@ -27,6 +27,8 @@ import app.epistola.template.model.ThemeRefOverride
  * | a template's quality binding | `quality.profiles[].catalogKey`, `quality.overrides[].profile.catalogKey` (with `key`) |
  * | a data contract, parameter schema or data type schema (wire v9) | a `$ref` `epistola:dataType/{alias}/{key}` |
  * | a template's or data type's data example (wire v9) | an `$epistolaExample` `epistola:dataType/{alias}/{key}#{exampleKey}` |
+ * | a template's data contract field that offers texts (wire v9) | `x-epistola-texts.sources[].catalog` and `texts[]` |
+ * | a standard text block in a template's data example (wire v9) | `attrs.catalog` (with `attrs.text`) |
  *
  * The manifest's own references (`catalog.defaultTheme`, `catalog.quality`, the `dependencies` index) are checked where
  * the manifest is. A reference to the catalog itself names no alias; one that names the catalog's own
@@ -76,6 +78,7 @@ internal object CatalogReferences {
                 resource.quality?.let { inQualityBinding(it, "$path.quality", references) }
                 resource.dataModel?.let { inSchema(it, "$path.dataModel", references) }
                 resource.dataExamples.orEmpty().forEachIndexed { index, example -> inExample(example.data, "$path.dataExamples[$index].data", references) }
+                resource.dataModel?.let { inTextFields(it, resource.dataExamples.orEmpty(), path, references) }
             }
             is StencilResource -> {
                 inDocument(resource.content, "$path.content", references)
@@ -94,9 +97,38 @@ internal object CatalogReferences {
             is AttributeResource -> resource.codeListBinding?.let { binding ->
                 binding.catalogKey?.let { references += Reference("codeList", binding.key, it, "$path.codeListBinding.catalogKey") }
             }
+            is TextResource -> resource.dataType?.let { inSchema(mapOf("\$ref" to it.ref), "$path.dataType", references) }
             is CodeListResource, is ImageResource, is FontResource, is QualityProfileResource -> Unit
         }
         return references
+    }
+
+    /**
+     * The catalogs the fields of [dataModel] take standard texts from, and the texts of other catalogs
+     * [examples] name in those fields (wire v9, suite standard texts).
+     */
+    fun inTextFields(
+        dataModel: Map<String, Any?>,
+        examples: List<DataExampleEntry>,
+        path: String,
+        references: MutableList<Reference>,
+    ) {
+        TextFields.inSchema(dataModel).forEach { field ->
+            field.offer?.sources?.forEachIndexed { index, source ->
+                source.catalog?.takeUnless { it == "*" }?.let { alias ->
+                    val at = "$path.dataModel#${field.schemaPath}/${TextFields.TEXTS}/sources/$index"
+                    references += Reference("text", null, alias, "$at/catalog")
+                    source.texts.forEachIndexed { keyIndex, key -> references += Reference("text", key, alias, "$at/texts/$keyIndex") }
+                }
+            }
+            examples.forEachIndexed { index, example ->
+                TextFields.valuesAt(example.data, field.dataPath).forEach { (dataPath, value) ->
+                    TextFields.standardTextsIn(value).forEach { block ->
+                        block.catalog?.let { references += Reference("text", block.text, it, "$path.dataExamples[$index].data.$dataPath") }
+                    }
+                }
+            }
+        }
     }
 
     /** The data types [schema] includes from other catalogs (wire v9, contract ADR 0009). */

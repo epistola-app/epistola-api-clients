@@ -1,0 +1,29 @@
+// SPDX-FileCopyrightText: Epistola Nederland B.V.
+//
+// SPDX-License-Identifier: EUPL-1.2
+
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import Ajv2020 from 'ajv/dist/2020.js';
+import * as catalog from '../dist/ts/index.js';
+const read = async (path) => JSON.parse(await readFile(new URL(path, import.meta.url), 'utf8'));
+const schema = await read('../schemas/text-offer-v1.json');
+const validate = new Ajv2020({ allErrors: true, strict: true }).compile(schema);
+const { cases } = await read('../fixtures/v1/text-offers.json');
+assert.equal(schema.properties.sources.maxItems, catalog.MAX_TEXT_SOURCES);
+assert.equal(schema.$defs.TextSource.properties.tags.maxItems, catalog.MAX_TEXT_SOURCE_TAGS);
+assert.equal(schema.$defs.TextSource.properties.texts.maxItems, catalog.MAX_TEXT_SOURCE_KEYS);
+const source = schema.$defs.TextSource.properties;
+assert.equal(source.tags.items.maxLength, catalog.MAX_TEXT_SOURCE_TAG_LENGTH);
+assert.equal(source.texts.items.pattern, catalog.CATALOG_RESOURCE_KEY_PATTERN);
+assert.equal(source.texts.items.minLength, catalog.MIN_CATALOG_RESOURCE_KEY_LENGTH);
+assert.equal(source.texts.items.maxLength, catalog.MAX_CATALOG_RESOURCE_KEY_LENGTH);
+assert.equal(source.catalog.anyOf[1].pattern, catalog.CATALOG_ALIAS_PATTERN);
+assert.equal(source.catalog.anyOf[1].minLength, catalog.MIN_CATALOG_ALIAS_LENGTH);
+assert.equal(source.catalog.anyOf[1].maxLength, catalog.MAX_CATALOG_ALIAS_LENGTH);
+for (const c of cases) {
+  assert.equal(validate(c.offer), c.valid, `schema: ${c.name}: ${JSON.stringify(validate.errors)}`);
+  assert.equal(catalog.textOfferProblems(c.offer).length === 0, c.valid, `npm: ${c.name}`);
+  for (const p of c.probes ?? []) assert.equal(catalog.textOfferTakes(c.offer, p.catalog, p.key, p.tags), p.takes, c.name);
+}
+console.log(`text offer cases: ${cases.length} passed (schema and npm)`);

@@ -24,6 +24,38 @@ libraries.
   whole, or on the generated document. The Kotlin, .NET and Python result collectors read it
   (`context`, `Context`), as the Jakarta and Node.js ones do through the generated model; three
   conformance scenarios hold all five clients to sending it as given and reading it back.
+- **Built-in schema `richtext-block-v2`**: v1 plus standard texts (suite ADR 0059). A `standardText`
+  block, directly in the document, names a text by its key (`attrs.text`), with `catalog` for a text
+  of another catalog and `about` when the data contract has more than one field of the text's data
+  type. Without content it is the text as it is; with content it is a person's version of it, in
+  which an inline `field` node marks a placeholder of that text by its `id`. `label` and `value` on a
+  `field` node are for a screen to show. A value of this schema never holds a path or an expression.
+  Every v1 value is a v2 value; v1 is unchanged.
+- **Schema `text-content-v1`**: the wording of a standard text. Rich text whose `field` node is a
+  placeholder with an `id`: a value of the text's data type by its `path` (with an optional `format`:
+  a date pattern, a number picture, or `uppercase`, `lowercase`, `capitalized` for text), an
+  `expression` over that data type (with a `label`, and `optional` when its result may be empty), or
+  a blank with only a `label`. It is not a schema for data: a data contract cannot refer to it.
+- **Standard texts** (wire v9, additive). A `text` resource is written against a data type
+  (`dataType: { "$ref": "epistola:dataType/…" }`, optional for a text of words and blanks only). It
+  holds its wording per language in `alternatives`, each a `language` (BCP 47) and `content` (a
+  `text-content-v1` document). A field of a template's data contract typed `richtext-block-v2` offers
+  texts with `x-epistola-texts: { "sources": [...] }`. Each source names a declared `catalog` alias
+  (omitted for the own catalog, `*` for own plus all declared dependencies), explicit `texts` keys
+  and/or `tags`. A wildcard never searches unrelated tenant catalogs. Keys and tags are additive;
+  neither selector means every eligible text in that source. Sources are unioned without implicitly
+  including the own catalog. Empty selectors and malformed sources are refused, and listed keys
+  must exist even without examples. The policy is shared across variants. `text-offer-v1.json`,
+  generated TypeScript types and shared Kotlin/npm fixtures define its shape and matching rules.
+  The validator also checks text alternatives, data types, placeholders, and text references in
+  examples. Offers remain forbidden in data types and stencil parameters. `TextFields` exports the
+  Kotlin rules; npm exports `textOfferProblems` and `textOfferTakes`. `DataContracts.dataTypeFields`
+  locates typed subjects by identity, independent of aliases.
+- **`getTextOptions`** (`POST /tenants/{tenantKey}/documents/text-options`): resolves the source
+  policy, data-type compatibility and letter language on the server. Each option has filled content
+  with placeholder ids and displayed values, missing-value information, and the block to submit.
+  Clients neither resolve catalog selectors nor evaluate placeholders. The response names the
+  release and variant to use for generation; `tags`, `query` and `limit` narrow the answer.
 - **Catalog wire v9: data types** (contract ADR 0009). A `dataType` resource holds one reusable JSON
   Schema that data contracts, stencil parameter schemas and other data types include with
   `$ref: epistola:dataType/{key}`, or `epistola:dataType/{alias}/{key}` for another catalog. An
@@ -125,6 +157,13 @@ libraries.
   refer to a data type's examples inline (`$epistolaExample`), and stencil parameters may come from a
   data type, following the data contract rules since contract ADR 0012. At acceptance, `$schema`
   names 2020-12 over `http` as well as `https` wherever the catalog module reads it.
+
+### Fixed
+
+- **An extension keyword beside a `$ref` no longer keeps a schema out of 2020-12**: `relabelFindings`
+  named every keyword beside a `$ref` that it does not list, `x-epistola-texts` included, so a draft 7
+  data contract whose rich-text field offers standard texts could not get a field of a data type. No
+  dialect judges data by a keyword it does not know, so an `x-` keyword is let through.
 
 ## [2.1.1] - 2026-11-20
 

@@ -489,3 +489,51 @@ document-detail:
         $ref: '../components/responses/auth-errors.yaml#/ForbiddenError'
       '404':
         $ref: '../components/responses/problem-responses.yaml#/NotFoundError'
+
+text-options:
+  post:
+    operationId: getTextOptions
+    summary: The standard texts a rich-text field of a template offers
+    description: |
+      The standard texts one of a template's rich-text fields offers in the selected variant's
+      language (suite standard texts), each filled in from the data sent, for a client to show a
+      person. Select the template, release and variant as `generateDocument` does; generate with the
+      `variant` and `release` the answer names.
+
+      A text reaches the client filled in: each placeholder is a `field` node that holds its `id` and
+      the value to show, and never a path or an expression. To use a text, the client puts the text's
+      `block` in the field's value. A person who changes the wording sends the block with their
+      version as its content, keeping the `field` nodes; the values are read again from the data when
+      the document is accepted.
+    tags:
+      - Generation
+    x-required-permissions: [DOCUMENT_GENERATE]
+    parameters:
+      - name: tenantKey
+        in: path
+        required: true
+        schema:
+          $ref: '../components/schemas/identifiers.yaml#/TenantKey'
+    requestBody:
+      required: true
+      content:
+        application/vnd.epistola.v2+json:
+          schema:
+            $ref: '../components/schemas/generation.yaml#/TextOptionsRequest'
+    responses:
+      '200':
+        description: What the field offers
+        content:
+          application/vnd.epistola.v2+json:
+            schema:
+              $ref: '../components/schemas/generation.yaml#/TextOptionsResponse'
+      '400':
+        $ref: '../components/responses/problem-responses.yaml#/ValidationFailedError'
+      '401':
+        $ref: '../components/responses/auth-errors.yaml#/UnauthorizedError'
+      '403':
+        $ref: '../components/responses/auth-errors.yaml#/ForbiddenError'
+      '404':
+        $ref: '../components/responses/problem-responses.yaml#/VariantSelectionNotFoundError'
+      '409':
+        $ref: '../components/responses/problem-responses.yaml#/AmbiguousVariantError'

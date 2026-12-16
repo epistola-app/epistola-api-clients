@@ -273,3 +273,8 @@ const currency: DataTypeResource = { type: 'dataType', key: 'currency', name: 'C
 const dataTypeDetail: ResourceDetail = { schemaVersion: 9, resource: address }
 void currency
 void dataTypeDetail
+
+const textSourceKeys: string[] = ['chosen-text']
+const textSourceTags: string[] = ['decision']
+const textOffer: import('../ts/index.js').TextOffer = { sources: [{ catalog: 'legal', texts: textSourceKeys, tags: textSourceTags }] }
+void textOffer
