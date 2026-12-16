@@ -161,6 +161,26 @@ public class ResultCollectorTest
     }
 
     [Fact]
+    public void AResultCarriesTheContextItsRequestGaveOnEveryStatus()
+    {
+        var received = CollectLines(
+            "{\"sequence\":1,\"requestId\":\"r1\",\"status\":\"completed\"," + Catalog +
+            ",\"context\":{\"caseId\":\"ZAAK-2026-0042\",\"notify.reference\":\"6f1c-2a90\",\"empty\":\"\"}}",
+            "{\"sequence\":2,\"requestId\":\"r2\",\"status\":\"failed\"," + Catalog + ",\"context\":{\"caseId\":\"ZAAK-2026-0043\"}}",
+            "{\"sequence\":3,\"requestId\":\"r3\",\"status\":\"completed\"," + Catalog + ",\"context\":null}",
+            "{\"sequence\":4,\"requestId\":\"r4\",\"status\":\"completed\"," + Catalog + "}");
+
+        Assert.Equal(4, received.Count);
+        Assert.Equal(
+            new Dictionary<string, string> { ["caseId"] = "ZAAK-2026-0042", ["notify.reference"] = "6f1c-2a90", ["empty"] = "" },
+            received[0].Context);
+        Assert.Equal(new Dictionary<string, string> { ["caseId"] = "ZAAK-2026-0043" }, received[1].Context);
+        // An explicit null and a missing member (a server before 2.2) both read as null.
+        Assert.Null(received[2].Context);
+        Assert.Null(received[3].Context);
+    }
+
+    [Fact]
     public void AnEmptyEditedFieldsIsNotNull()
     {
         // The person changed nothing: data is set, so editedFields is an empty list, not null.

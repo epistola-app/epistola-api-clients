@@ -74,5 +74,6 @@ def test_the_validation_codes_are_generated_with_their_documented_values():
     assert KnownValidationCodes.CATALOG_RESOURCES_NOT_READY == "catalog-resources-not-ready"
     assert KnownValidationCodes.URL_NOT_ALLOWED == "url-not-allowed"
     assert KnownValidationCodes.CATALOG_DATA_TYPE_MISSING == "catalog-data-type-missing"
-    assert len(KnownValidationCodes.ALL) == 69
+    assert KnownValidationCodes.CONTEXT_TOO_LARGE == "context-too-large"
+    assert len(KnownValidationCodes.ALL) == 70
     assert len(set(KnownValidationCodes.ALL)) == len(KnownValidationCodes.ALL)

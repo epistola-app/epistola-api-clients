@@ -66,7 +66,8 @@ test('the validation codes are generated with their documented values', () => {
   assert.equal(KnownValidationCodes.URL_NOT_ALLOWED, 'url-not-allowed')
   assert.equal(KnownValidationCodes.CATALOG_DATA_TYPE_MISSING, 'catalog-data-type-missing')
   const all = Object.values(KnownValidationCodes)
-  assert.equal(all.length, 69)
+  assert.equal(KnownValidationCodes.CONTEXT_TOO_LARGE, 'context-too-large')
+  assert.equal(all.length, 70)
   assert.equal(new Set(all).size, all.length)
 })
 

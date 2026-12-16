@@ -92,6 +92,8 @@ public class InvoiceService {
                 .variantKey("english")
                 .versionRange("^1.4.0")           // optional: a version range for the release
                 .correlationId("order-7890")
+                // optional (2.2): your own references, back unchanged on the result's getContext()
+                .context(Map.of("orderId", "order-7890", "customerRef", "C-17"))
                 .data(data);
 
         return generationApi.generateDocument(tenantKey, request).getRequestId();

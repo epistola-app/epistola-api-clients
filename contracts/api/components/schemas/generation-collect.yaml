@@ -184,6 +184,21 @@ GenerationResult:
         JSON Pointers into `data` where it differs from what the caller sent, as
         `DocumentGenerationItemDto.editedFields`; set and null exactly when `data` is (alpha).
       example: null
+    context:
+      type: [object, "null"]
+      maxProperties: 25
+      propertyNames:
+        pattern: '^[A-Za-z0-9_.-]+$'
+        minLength: 1
+        maxLength: 64
+      additionalProperties:
+        type: string
+        maxLength: 255
+      description: |
+        The `context` the request gave for this document, unchanged. On every status, `failed` and `cancelled` included, so the caller can act on
+        any result without state of its own. Null or absent when it gave none, and
+        from a server before 2.2.
+      example: null
 
 CollectMeta:
   type: object

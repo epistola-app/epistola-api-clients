@@ -167,6 +167,27 @@ class ResultCollectorTest {
     }
 
     @Test
+    fun `parses the context the request gave, on every status, and a missing or null one as null`() {
+        val results = mutableListOf<ResultCollector.GenerationResult>()
+        val catalog = """"registry":"exchange.example.org","namespace":"team-a","catalogKey":"letters""""
+        val completed = """{"sequence":100,"requestId":"r1","status":"completed",$catalog,""" +
+            """"context":{"caseId":"ZAAK-2026-0042","notify.reference":"6f1c-2a90","empty":""}}"""
+        val failed = """{"sequence":101,"requestId":"r2","status":"failed",$catalog,"context":{"caseId":"ZAAK-2026-0043"}}"""
+        val explicitNull = """{"sequence":102,"requestId":"r3","status":"completed",$catalog,"context":null}"""
+        val absent = """{"sequence":103,"requestId":"r4","status":"completed",$catalog}"""
+        val restClient = mockRestClient(
+            ndjsonResponse(completed, failed, explicitNull, absent, metaLine(hasMore = false, count = 4, lastSequence = 103)),
+        )
+
+        buildCollector(restClient) { results.add(it) }.collectOnce()
+
+        assertEquals(mapOf("caseId" to "ZAAK-2026-0042", "notify.reference" to "6f1c-2a90", "empty" to ""), results[0].context)
+        assertEquals(mapOf("caseId" to "ZAAK-2026-0043"), results[1].context, "a failed result carries it too")
+        assertNull(results[2].context, "an explicit JSON null is missing, not an empty map")
+        assertNull(results[3].context, "a server before 2.2 sends none")
+    }
+
+    @Test
     fun `a result without the interactive members reads them as null`() {
         val results = mutableListOf<ResultCollector.GenerationResult>()
         val restClient = mockRestClient(ndjsonResponse(resultLine(sequence = 100), metaLine(hasMore = false, count = 1, lastSequence = 100)))

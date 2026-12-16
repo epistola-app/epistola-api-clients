@@ -1,0 +1,48 @@
+# SPDX-FileCopyrightText: Epistola Nederland B.V.
+#
+# SPDX-License-Identifier: EUPL-1.2
+
+id: collect-result-context
+title: A collected result carries the context its request gave
+why: >
+  The point of `context` is that a caller that keeps no state can act on any result with what
+  its request gave (epistola-suite#1590): on a failed result as much as a completed one. Three
+  collectors build their result type by hand rather than from the generated model, and a member
+  added to the contract reaches their users only if the collector was taught it.
+
+  A result whose request gave none, and every result from a server before 2.2, has no
+  `context`: a collector must surface an explicit null and a missing member alike as missing, not
+  as an empty map or a failure to parse the line.
+
+action:
+  name: collect
+  config:
+    nodeId: conformance-node-1
+    tenantKey: acme-corp
+    batchSize: 5
+    minIntervalMs: 120
+    maxIntervalMs: 2000
+    multiplier: 3
+    runForMs: 600
+
+script:
+  - status: 200
+    contentType: application/vnd.epistola.v2+ndjson
+    ndjson:
+      - { sequence: 701, requestId: 11111111-1111-4111-8111-000000000701, registry: exchange.epistola.app, namespace: acme-corp, catalogKey: letters, templateKey: invoice, version: 1.4.0, status: completed, documentId: 22222222-2222-4222-8222-000000000701, correlationId: ctx-1, completedAt: "2026-02-01T08:05:00Z", context: { recipient-ref: R-17, caseId: ZAAK-2026-0042, notify.reference: 6f1c-2a90 } }
+      - { sequence: 702, requestId: 11111111-1111-4111-8111-000000000702, registry: exchange.epistola.app, namespace: acme-corp, catalogKey: letters, templateKey: invoice, version: 1.4.0, status: failed, error: Data does not satisfy the template's data contract, correlationId: ctx-2, completedAt: "2026-02-01T08:05:00Z", context: { caseId: ZAAK-2026-0043, empty: "" } }
+      - { sequence: 703, requestId: 11111111-1111-4111-8111-000000000703, registry: exchange.epistola.app, namespace: acme-corp, catalogKey: letters, templateKey: invoice, version: 1.4.0, status: completed, documentId: 22222222-2222-4222-8222-000000000703, correlationId: ctx-3, completedAt: "2026-02-01T08:05:00Z", context: null }
+      - { sequence: 704, requestId: 11111111-1111-4111-8111-000000000704, registry: exchange.epistola.app, namespace: acme-corp, catalogKey: letters, templateKey: invoice, version: 1.4.0, status: completed, documentId: 22222222-2222-4222-8222-000000000704, correlationId: ctx-4, completedAt: "2026-02-01T08:05:00Z" }
+      - { _meta: true, hasMore: false, lastSequence: 704, resultCount: 4, partitions: { total: 8, mine: [0, 3], hash: murmur3 } }
+  - status: 200
+    contentType: application/vnd.epistola.v2+ndjson
+    ndjson:
+      - { _meta: true, hasMore: false, lastSequence: 704, resultCount: 0, partitions: { total: 8, mine: [0, 3], hash: murmur3 } }
+
+expect:
+  requestCountAtLeast: 1
+  report:
+    resultsHandled: 4
+    statuses: completed,failed,completed,completed
+    # Each result's context as key=value sorted by key and joined with &, null when missing.
+    contexts: caseId=ZAAK-2026-0042&notify.reference=6f1c-2a90&recipient-ref=R-17;caseId=ZAAK-2026-0043&empty=;null;null

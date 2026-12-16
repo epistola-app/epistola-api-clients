@@ -320,9 +320,17 @@ object Driver {
                 "cancelReasons" to handled.joinToString(",") { it.cancelReason ?: "null" },
                 "dataMembers" to handled.joinToString(";") { dataMembers(it.data) },
                 "editedFields" to handled.joinToString(";") { editedFields(it.editedFields) },
+                "contexts" to handled.joinToString(";") { context(it.context) },
             ),
         )
     }
+
+    /**
+     * A generation `context` as its members sorted by key, `key=value` joined by `&`, so the harness
+     * compares one spelling whatever order a language keeps a map in; `null` when missing.
+     */
+    private fun context(context: Map<String, String>?): String =
+        context?.toSortedMap()?.entries?.joinToString("&") { (key, value) -> "$key=$value" } ?: "null"
 
     /** A free-form `data` object's top-level member names, sorted and joined with `+`; `null` for none. */
     private fun dataMembers(data: Any?): String = when (data) {
@@ -449,6 +457,7 @@ object Driver {
                 correlationId = config.optionalText("correlationId"),
                 routingKey = config.optionalText("routingKey"),
                 interactive = interactiveRequest(config),
+                context = config["context"]?.takeUnless { it.isNull }?.properties()?.associate { (key, value) -> key to value.asText() },
             ),
         )
 
@@ -722,6 +731,7 @@ object Driver {
                 "cancelReasons" to response.items.joinToString(",") { it.cancelReason?.value ?: "null" },
                 "dataMembers" to response.items.joinToString(";") { dataMembers(it.data) },
                 "editedFields" to response.items.joinToString(";") { editedFields(it.editedFields) },
+                "contexts" to response.items.joinToString(";") { context(it.context) },
                 "total" to response.page.total.toString(),
             ),
         )

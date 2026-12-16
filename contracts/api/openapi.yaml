@@ -1209,6 +1209,10 @@ x-validation-codes:
       kind: domain
       description: >-
         A URL an interactive generation request shows or returns the person to (`returnUrl`, a link) is not on an origin this installation allows.
+    - code: context-too-large
+      kind: domain
+      description: >-
+        A generation request's `context` is over 3072 bytes, counted as the UTF-8 bytes of its keys and values together.
 tags:
   - name: System
     description: |

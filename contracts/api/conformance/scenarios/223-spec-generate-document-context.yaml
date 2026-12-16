@@ -1,0 +1,35 @@
+# SPDX-FileCopyrightText: Epistola Nederland B.V.
+#
+# SPDX-License-Identifier: EUPL-1.2
+
+id: spec-generate-document-context
+title: A generation request with a context satisfies the schema
+why: >
+  The schema bounds `context`: at most 25 members, keys of letters, digits, `_`, `.` and `-`,
+  values strings of at most 255 characters. Prism checks the body against it, so a client that
+  sent the object as anything else, or nested it, fails here.
+
+backend: prism
+
+action:
+  name: generate-document
+  config:
+    nodeId: conformance-node-1
+    auth: api-key
+    apiKey: epk_conformance_0123456789
+    tenantKey: acme-corp
+    namespace: acme-corp
+    catalogKey: default
+    templateKey: invoice
+    correlationId: inv-2026-0042
+    data:
+      customerName: Acme B.V.
+    context:
+      caseId: ZAAK-2026-0042
+      notify.reference: 6f1c-2a90
+
+expect:
+  requestCount: 1
+  requests:
+    - method: POST
+      path: /api/tenants/acme-corp/documents/generate

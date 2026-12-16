@@ -257,6 +257,7 @@ public static class Driver
                 ["cancelReasons"] = string.Join(",", handled.Select(r => Show(r.CancelReason))),
                 ["dataMembers"] = string.Join(";", handled.Select(r => DataMembers(r.Data))),
                 ["editedFields"] = string.Join(";", handled.Select(r => EditedFields(r.EditedFields))),
+                ["contexts"] = string.Join(";", handled.Select(r => Context(r.Context))),
             });
         }
     }
@@ -287,7 +288,8 @@ public static class Driver
             data: Newtonsoft.Json.JsonConvert.DeserializeObject(config.GetProperty("data").GetRawText()),
             correlationId: OptStr(config, "correlationId"),
             routingKey: OptStr(config, "routingKey"),
-            interactive: OptInteractive(config)!));
+            interactive: OptInteractive(config)!,
+            context: OptContext(config)!));
 
     /// <summary>
     /// Renders again from an earlier item: reads the job's items, then generates with the first
@@ -396,6 +398,22 @@ public static class Driver
     /// <summary>JSON Pointers joined with <c>+</c>; <c>null</c> when the list is.</summary>
     private static string EditedFields(IEnumerable<string>? fields) =>
         fields == null ? "null" : string.Join("+", fields);
+
+    /// <summary>
+    /// A generation <c>context</c> as its members sorted by key, <c>key=value</c> joined by <c>&amp;</c>,
+    /// so the harness compares one spelling whatever order a language keeps a map in; <c>null</c>
+    /// when missing.
+    /// </summary>
+    private static string Context(IEnumerable<KeyValuePair<string, string>>? context) =>
+        context == null
+            ? "null"
+            : string.Join("&", context.OrderBy(member => member.Key, StringComparer.Ordinal).Select(member => $"{member.Key}={member.Value}"));
+
+    /// <summary>The scenario's <c>context</c>, or null when it names none: an unset optional stays off the wire.</summary>
+    private static Dictionary<string, string>? OptContext(JsonElement config) =>
+        config.TryGetProperty("context", out var context) && context.ValueKind == JsonValueKind.Object
+            ? context.EnumerateObject().ToDictionary(member => member.Name, member => member.Value.GetString() ?? string.Empty)
+            : null;
 
     /// <summary>A nullable generated enum constant as its wire value, or <c>null</c>.</summary>
     private static string WireOrNull<T>(T? value) where T : struct, Enum =>
@@ -740,6 +758,7 @@ public static class Driver
             ["cancelReasons"] = string.Join(",", response.Items.Select(i => WireOrNull(i.CancelReason))),
             ["dataMembers"] = string.Join(";", response.Items.Select(i => DataMembers(i.Data))),
             ["editedFields"] = string.Join(";", response.Items.Select(i => EditedFields(i.EditedFields))),
+            ["contexts"] = string.Join(";", response.Items.Select(i => Context(i.Context))),
             ["total"] = Show(response.Page.Total),
         });
     }

@@ -454,6 +454,8 @@ val job = api.generateDocument("acme-corp", GenerateDocumentRequest(
     versionRange = "^1.4.0",           // optional: the highest release satisfying this range
     correlationId = "order-123",
     routingKey = "order-123",          // controls which node collects the result
+    // optional (2.2): your own references, returned unchanged on the result as `result.context`
+    context = mapOf("orderId" to "order-123", "customerRef" to "C-17"),
 ))
 println("Job submitted: ${job.requestId}")
 

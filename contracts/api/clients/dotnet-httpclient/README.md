@@ -301,6 +301,19 @@ var collector = ResultCollector.Builder()
 collector.Start();          // blocks, running the adaptive poll loop; Stop() to end
 ```
 
+A request can carry a `context` of your own (2.2): references the result gives back unchanged as
+`result.Context`, on every status, so the handler can act without looking anything up. Use it for
+references (ids, keys, codes), not personal data. At most 25 string members, 3072 bytes in all;
+a server before 2.2 ignores it and returns none.
+
+```csharp
+generation.GenerateDocument("acme-corp", new GenerateDocumentRequest(
+    @namespace: "acme-corp", catalogKey: "letters", templateKey: "decision",
+    data: JObject.Parse("""{"caseNumber": "Z-2026-0412"}"""),
+    context: new Dictionary<string, string> { ["caseId"] = "Z-2026-0412", ["notifyReference"] = "6f1c2a90" }));
+// later, in the handler: result.Context?["caseId"]
+```
+
 `CollectOnce()` / `CollectOnceAsync()` perform a single poll for custom scheduling; `Kick()` shortens
 the backoff when a result is expected soon. Partition helpers: `PartitionFor`, `IsMyPartition`,
 `RoutingKeyToMe`.

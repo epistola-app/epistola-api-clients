@@ -1,0 +1,60 @@
+# SPDX-FileCopyrightText: Epistola Nederland B.V.
+#
+# SPDX-License-Identifier: EUPL-1.2
+
+id: request-body-context
+title: A generation request carries the caller's context as given
+why: >
+  `context` is data of the caller's own that Epistola stores with the job and returns with the
+  result, so a caller that keeps no state can act on the result (epistola-suite#1590). It only
+  works if every client sends it exactly as given: a flat object of strings, its keys untouched
+  (a dot and a hyphen in a key included), an empty string as a value, not as a missing member.
+
+  It is a map in every client, so each hands it to its own serializer as a map: Jackson,
+  JSON-B, Newtonsoft, pydantic and the platform's JSON. The unset optionals around it must
+  still stay off the wire.
+
+action:
+  name: generate-document
+  config:
+    nodeId: conformance-node-1
+    tenantKey: acme-corp
+    namespace: team-a
+    catalogKey: default
+    templateKey: invoice
+    correlationId: inv-2026-0042
+    data:
+      customerName: Acme B.V.
+    context:
+      caseId: ZAAK-2026-0042
+      notify.reference: 6f1c-2a90
+      recipient-ref: R-17
+      empty: ""
+
+script:
+  - status: 202
+    contentType: application/vnd.epistola.v2+json
+    headers:
+      Location: /api/tenants/acme-corp/documents/jobs/88888888-8888-4888-8888-000000000125
+    body:
+      requestId: 88888888-8888-4888-8888-000000000125
+      status: pending
+      jobType: single
+      total: 1
+      createdAt: "2026-02-01T08:00:00Z"
+
+expect:
+  requestCount: 1
+  requests:
+    - method: POST
+      path: /api/tenants/acme-corp/documents/generate
+      body:
+        json:
+          templateKey: invoice
+          correlationId: inv-2026-0042
+          context:
+            caseId: ZAAK-2026-0042
+            notify.reference: 6f1c-2a90
+            recipient-ref: R-17
+            empty: ""
+        jsonAbsent: [variantKey, attributes, versionRange, environmentKey, filename, routingKey, interactive]
