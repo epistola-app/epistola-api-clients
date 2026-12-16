@@ -84,6 +84,14 @@ libraries.
   `interactive` or route the case to a person another way. ADR 0011 amended. The `generate-document`
   conformance action now reports a problem's field codes, and a scenario holds all five clients to
   surfacing this one.
+- **A template's own default theme** (`TemplateDto.theme`, a `CatalogThemeReference`): the theme its
+  Default theme setting names, from the catalog itself or, by the dependency's alias, from another
+  catalog. A render uses it after the variant's own theme and before the release's default theme.
+  It was part of the template's catalog content (`themeKey` and `themeCatalogKey` in the archive)
+  but the API did not expose it, which the release's `defaultTheme` description said. Absent when
+  the template names none; a server that does not expose it yet leaves it out, which a client reads
+  as no theme. Conformance scenarios 396 and 397 read it in every client (a new driver action,
+  `get-template`).
 
 ### Changed
 
