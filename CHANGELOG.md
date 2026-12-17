@@ -22,7 +22,9 @@ libraries.
   before the client's and writes unset properties as `null` (a `"registry": null` reads as a blank
   name), and its generated serializer registers every Jackson module on the classpath (with
   Operaton 2's Scala module, problem extension members arrive as Scala collections). The new build
-  installs its own converter as the JSON converter and registers only the Kotlin module.
+  makes its own converter the only JSON converter, on a builder a host brings as well (Spring 7
+  puts converters given as a list ahead of the JSON converter), and registers only the Kotlin
+  module.
 
   Where Jackson 3 differs, it reads as the Spring 6 build does: a `null` member of a free-form
   object is kept (jackson-module-kotlin 3 enables `StrictNullChecks`, which refuses the whole

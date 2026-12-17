@@ -6,6 +6,8 @@ package app.epistola.client
 
 import com.fasterxml.jackson.annotation.JsonInclude
 import org.springframework.http.MediaType
+import org.springframework.http.converter.FormHttpMessageConverter
+import org.springframework.http.converter.HttpMessageConverter
 import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter
 import org.springframework.web.client.RestClient
 import tools.jackson.databind.DeserializationFeature
@@ -86,12 +88,31 @@ object EpistolaJson {
 }
 
 /**
- * Installs Spring's default message converters with [EpistolaJson.epistolaMessageConverter] as the
- * JSON converter, in place of the one Spring would pick. That one writes unset properties as `null`,
- * which the contract does not allow for every field.
+ * Makes [EpistolaJson.epistolaMessageConverter] the only converter that reads and writes JSON:
+ * Spring's defaults, with it as the JSON converter, and every other JSON converter removed, also as a
+ * part converter of a multipart request. A JSON converter Spring would pick writes unset properties
+ * as `null`, which the contract does not allow for every field.
  *
- * It replaces the converters configured on this builder so far.
+ * Removing is what makes it hold on any builder. Spring 7 puts converters it is given as a list, by
+ * `messageConverters(…)`, `RestClient.builder(restTemplate)` or a Spring Boot application's
+ * converter beans, ahead of the JSON converter, so the first of them that writes JSON would win.
+ * Those that do not write JSON stay where they are. This runs when the client is built, so it also
+ * covers converters configured after this call. Needs Spring Framework 7.0.3 or later.
  */
-fun RestClient.Builder.epistolaMessageConverters(): RestClient.Builder = configureMessageConverters { converters ->
-    converters.registerDefaults().withJsonConverter(EpistolaJson.epistolaMessageConverter())
+fun RestClient.Builder.epistolaMessageConverters(): RestClient.Builder {
+    val epistola = EpistolaJson.epistolaMessageConverter()
+    return configureMessageConverters { converters ->
+        converters.registerDefaults().withJsonConverter(epistola).configureMessageConvertersList { list ->
+            list.removeIf { it !== epistola && it.writesJson() }
+            list.filterIsInstance<FormHttpMessageConverter>().forEach { form ->
+                form.setPartConverters(form.partConverters.filterNot { it !== epistola && it.writesJson() })
+            }
+        }
+    }
 }
+
+/**
+ * Whether this converter would write a JSON object. Asked of the converter rather than of its type,
+ * so it covers Jackson 2 without naming it, and Gson and JSON-B as well.
+ */
+private fun HttpMessageConverter<*>.writesJson(): Boolean = canWrite(LinkedHashMap::class.java, MediaType.APPLICATION_JSON)
