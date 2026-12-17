@@ -30,7 +30,18 @@ libraries.
   failing the poll. One difference remains, deliberately: `EpistolaJson` writes a `date-time` as
   ISO-8601 text, the contract's format, where the Spring 6 build's mapper writes a number.
 
-  `client-spring3-restclient` is unchanged: its jar is identical to 2.1.1's apart from the version.
+  `client-spring3-restclient` is unchanged: its classes are identical to 2.1.1's, and only its
+  Jackson 2 dependency moves (below).
+
+### Changed
+
+- Dependencies are updated within their minor versions, as a patch release should: Jackson 2.21.10
+  in `client-spring3-restclient`, Spring Boot 4.1.4 in the server stubs, json-schema-validator
+  3.0.9 and JSONata 0.9.11 in the catalog. The .NET client raises its package minimums (see its
+  changelog). The Python and Node.js clients are unchanged: the first declares only minimums, the
+  second has no runtime dependencies. Test libraries move within their majors (JUnit, MockK,
+  RESTEasy, Nimbus JOSE, NJsonSchema, the .NET test SDK). The code generator and the rest of the
+  build tooling stay where they are, so generated code is unchanged.
 
 ## [2.1.1] - 2026-11-20
 
