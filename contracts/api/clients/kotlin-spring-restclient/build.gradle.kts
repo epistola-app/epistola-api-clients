@@ -244,8 +244,11 @@ mavenPublishing {
     coordinates(rootProject.group.toString(), "client-spring3-restclient", rootProject.version.toString())
 
     pom {
-        name.set("Epistola Kotlin Client")
-        description.set("Kotlin client library for Epistola API using Spring RestClient")
+        name.set("Epistola Kotlin Client (Spring Boot 3, deprecated)")
+        description.set(
+            "Kotlin client library for Epistola API using Spring RestClient. Deprecated: removed in " +
+                "contract 3.0; use client-spring4-restclient (Spring Boot 4 / Jackson 3).",
+        )
         url.set("https://github.com/epistola-app/epistola-contract")
 
         licenses {
