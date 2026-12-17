@@ -171,6 +171,11 @@ class ResultCollector private constructor(
         val data: Any? = null,
         /** JSON Pointers into [data] of the fields the person changed; null without a form. */
         val editedFields: List<String>? = null,
+        /**
+         * The `context` the generation request gave, unchanged: the caller's own references, on
+         * every status. Null when the request gave none, and from a server before 2.2.
+         */
+        val context: Map<String, String>? = null,
     )
 
     data class CollectResult(
@@ -441,6 +446,7 @@ class ResultCollector private constructor(
         cancelReason = node.optionalField("cancelReason")?.text(),
         data = node.optionalField("data")?.let { dataReader.readValue<Any>(it) },
         editedFields = node.optionalField("editedFields")?.values()?.map { it.text() },
+        context = node.optionalField("context")?.properties()?.associate { (key, value) -> key to value.text() },
     )
 
     /** [field] of a result line, or null when it is absent or JSON `null` (which `asText()` would make `"null"`). */
