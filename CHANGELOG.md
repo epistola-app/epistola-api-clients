@@ -9,6 +9,29 @@ libraries.
 
 ## [Unreleased]
 
+### Added
+
+- **`client-spring4-restclient`: the Kotlin client for Spring Boot 4 / Jackson 3.** The same
+  client as `client-spring3-restclient`, generated from the same spec with the generator's
+  `useSpringBoot4` and `useJackson3` options, compiled against Spring Framework 7.0 and Jackson 3.1
+  (the lines Spring Boot 4.1 ships), and sharing every hand-written source that does not touch
+  Jackson. Same packages, classes and builders: switching is a change of artifact. It runs the
+  Spring 6 client's unit tests and all conformance scenarios (`--client kotlin-spring4`).
+
+  On Spring 7 the Spring 6 build does not behave as built: Spring's Jackson 3 converter comes
+  before the client's and writes unset properties as `null` (a `"registry": null` reads as a blank
+  name), and its generated serializer registers every Jackson module on the classpath (with
+  Operaton 2's Scala module, problem extension members arrive as Scala collections). The new build
+  installs its own converter as the JSON converter and registers only the Kotlin module.
+
+  Where Jackson 3 differs, it reads as the Spring 6 build does: a `null` member of a free-form
+  object is kept (jackson-module-kotlin 3 enables `StrictNullChecks`, which refuses the whole
+  response), and the result collector reads a member of an unexpected shape as `""` rather than
+  failing the poll. One difference remains, deliberately: `EpistolaJson` writes a `date-time` as
+  ISO-8601 text, the contract's format, where the Spring 6 build's mapper writes a number.
+
+  `client-spring3-restclient` is unchanged: its jar is identical to 2.1.1's apart from the version.
+
 ## [2.1.1] - 2026-11-20
 
 ### Changed
