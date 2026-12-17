@@ -45,8 +45,9 @@ libraries.
 ### Changed
 
 - Dependencies are updated within their minor versions, as a patch release should: Jackson 2.21.10
-  in `client-spring3-restclient`, Spring Boot 4.1.4 in the server stubs, json-schema-validator
-  3.0.9 and JSONata 0.9.11 in the catalog. The .NET client raises its package minimums (see its
+  in `client-spring3-restclient`, Spring Boot 4.1.4 in the server stubs, JSONata 0.9.11 in the
+  catalog. json-schema-validator stays at 3.0.7: 3.0.9 stops enforcing `minContains` and
+  `maxContains` in a draft-07 schema, correctly, but that changes what the catalog accepts. The .NET client raises its package minimums (see its
   changelog). The Python and Node.js clients are unchanged: the first declares only minimums, the
   second has no runtime dependencies. Test libraries move within their majors (JUnit, MockK,
   RESTEasy, Nimbus JOSE, NJsonSchema, the .NET test SDK). The code generator and the rest of the

@@ -68,7 +68,7 @@ testcontainers = "1.21.4"
 jackson-annotations = "2.21"
 jsonata = "0.9.11"
 commons-compress = "1.28.0"
-networknt-json-schema = "3.0.9"
+networknt-json-schema = "3.0.7"
 
 [libraries]
 # client (Spring Boot 3 / Jackson 2)
