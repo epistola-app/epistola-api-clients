@@ -23,8 +23,12 @@ dependencies {
   `ResultCollector.Builder.objectMapper` takes a Jackson 3 `ObjectMapper`. Annotations stay in
   `com.fasterxml.jackson.annotation`, as in Jackson 3 itself.
 - **`epistolaMessageConverters()`** installs Spring's default converters with the client's as the
-  JSON converter (`configureMessageConverters { registerDefaults().withJsonConverter(…) }`). It
-  replaces converters configured on the builder before it, as Spring 7's API does.
+  JSON converter (`configureMessageConverters { registerDefaults().withJsonConverter(…) }`), and
+  removes every other converter that writes JSON, including the part converters of a multipart
+  request. Spring 7 puts converters given as a list (`messageConverters(…)`,
+  `RestClient.builder(restTemplate)`, a Boot application's converter beans) ahead of the JSON
+  converter, so on a builder that has them, setting the JSON converter alone is not enough. Other
+  converters stay. Needs Spring Framework 7.0.3 or later.
 - **Only the Kotlin module** is registered, in `EpistolaJson` and in the generated `Serializer`:
   modules a host has on its classpath (Scala's, for one) do not change what the client reads.
 - **Dates are ISO-8601 text.** `EpistolaJson` writes a `date-time` as the contract declares it; the
