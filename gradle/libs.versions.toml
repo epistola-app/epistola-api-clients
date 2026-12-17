@@ -3,9 +3,10 @@
 # Each settings.gradle.kts imports this file explicitly; there are no
 # module-local catalogs. Renovate tracks this single file.
 #
-# The client deliberately targets Spring Boot 3 / Jackson 2 (artifact
-# `client-spring3-restclient`), the server Spring Boot 4 / Jackson 3 —
-# hence the spring-boot3/spring-boot4 and jackson2/jackson3 aliases.
+# The client comes in two builds from one spec: `client-spring3-restclient`
+# for Spring Boot 3 / Jackson 2 and `client-spring4-restclient` for Spring
+# Boot 4 / Jackson 3. The server targets Spring Boot 4 / Jackson 3 — hence the
+# spring-boot3/spring-boot4 and jackson2/jackson3 aliases.
 #
 # The Jakarta client (artifact `client-jakarta`) pins the *Jakarta EE 10* /
 # *MicroProfile 6* API levels on purpose. They are the widest common
@@ -31,6 +32,11 @@ jackson2 = "2.21.8"
 json-schema-validator = "1.5.9"
 mockk = "1.14.11"
 nimbus-jose-jwt = "10.10"
+# client-spring4-restclient (Spring Boot 4 / Jackson 3): the Spring Framework and Jackson lines
+# Spring Boot 4.1.x ships, not jackson3 below. A library compiled against a newer Jackson than its
+# host runs calls methods that host does not have.
+spring7 = "7.0.11"
+jackson3-client = "3.1.8"
 # server (Spring Boot 4 / Jackson 3)
 spring-boot4 = "4.1.2"
 jackson3 = "3.2.4"
@@ -75,6 +81,10 @@ spring-context = { module = "org.springframework:spring-context", version.ref = 
 jackson2-module-kotlin = { module = "com.fasterxml.jackson.module:jackson-module-kotlin", version.ref = "jackson2" }
 jackson2-datatype-jsr310 = { module = "com.fasterxml.jackson.datatype:jackson-datatype-jsr310", version.ref = "jackson2" }
 jackson2-databind = { module = "com.fasterxml.jackson.core:jackson-databind", version.ref = "jackson2" }
+spring7-web = { module = "org.springframework:spring-web", version.ref = "spring7" }
+jackson3-client-module-kotlin = { module = "tools.jackson.module:jackson-module-kotlin", version.ref = "jackson3-client" }
+# Test-only: a Jackson module that is found on the classpath, to show the client's mappers do not pick one up.
+jackson3-client-module-blackbird = { module = "tools.jackson.module:jackson-module-blackbird", version.ref = "jackson3-client" }
 json-schema-validator = { module = "com.networknt:json-schema-validator", version.ref = "json-schema-validator" }
 mockk = { module = "io.mockk:mockk", version.ref = "mockk" }
 nimbus-jose-jwt = { module = "com.nimbusds:nimbus-jose-jwt", version.ref = "nimbus-jose-jwt" }
