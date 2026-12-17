@@ -33,6 +33,13 @@ libraries.
   `client-spring3-restclient` is unchanged: its classes are identical to 2.1.1's, and only its
   Jackson 2 dependency moves (below).
 
+### Deprecated
+
+- **`client-spring3-restclient`** (Spring Boot 3, Jackson 2) is deprecated and will be removed in
+  the next major release (3.0). It keeps being released, unchanged, with every 2.x version. Move
+  to `client-spring4-restclient` together with Spring Boot 4: only the artifact and the Jackson
+  types (`EpistolaJson.objectMapper`, `ResultCollector.Builder.objectMapper`) change.
+
 ### Changed
 
 - Dependencies are updated within their minor versions, as a patch release should: Jackson 2.21.10
