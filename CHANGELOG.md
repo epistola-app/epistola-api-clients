@@ -145,13 +145,15 @@ libraries.
   catalog, needs `CATALOG_MANAGE` only. A conformance scenario checks every client surfaces the
   missing permission on `installCatalogRelease`.
 
-- Dependencies are updated within their minor versions (also in 2.1.2): Jackson 2.21.10
-  in `client-spring3-restclient`, Spring Boot 4.1.4 in the server stubs, json-schema-validator
-  3.0.9 and JSONata 0.9.11 in the catalog. The .NET client raises its package minimums (see its
-  changelog). The Python and Node.js clients are unchanged: the first declares only minimums, the
-  second has no runtime dependencies. Test libraries move within their majors (JUnit, MockK,
-  RESTEasy, Nimbus JOSE, NJsonSchema, the .NET test SDK). The code generator and the rest of the
-  build tooling stay where they are, so generated code is unchanged.
+- Dependencies are updated within their minor versions (also in 2.1.2): Jackson 2.21.10 in
+  `client-spring3-restclient`, Spring Boot 4.1.4 in the server stubs, JSONata 0.9.11 in the
+  catalog. The .NET client raises its package minimums (see its changelog). The Python and Node.js
+  clients are unchanged: the first declares only minimums, the second has no runtime dependencies.
+  Test libraries move within their majors (JUnit, MockK, RESTEasy, Nimbus JOSE, NJsonSchema, the
+  .NET test SDK). The code generator and the rest of the build tooling stay where they are, so
+  generated code is unchanged. json-schema-validator stays at 3.0.7 here: 3.0.9 stops enforcing
+  `minContains` and `maxContains` in a draft-07 schema, correctly, which changes what the catalog
+  accepts and what `SchemaDialectsMeasurementTest` measures, so it comes in a change of its own.
 
 ### Docs
 
