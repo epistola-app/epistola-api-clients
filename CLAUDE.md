@@ -458,6 +458,9 @@ This project uses a **trunk-based** development model with releases from `main`:
 - **Pre-releases** (`make release PRERELEASE=alpha.1` → `v<info.version>-alpha.1`) may also come from
   a `feature/*` branch. The GitHub Release is marked pre-release (the workflow refuses a mismatch), npm
   publishes under the `next` dist-tag, and neither the mock-server image nor the docs move `latest`.
+  Its Maven artifacts go to **GitHub Packages, never Maven Central**: Central counts every release
+  against the organization's monthly limit (the `epistola` org: about 7) and refuses releases once
+  it has been over it for a month, which is what blocked 2.1.2. Keep it that way.
 
 ### Creating a Release
 

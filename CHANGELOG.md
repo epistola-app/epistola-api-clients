@@ -9,6 +9,14 @@ libraries.
 
 ## [Unreleased]
 
+### Changed
+
+- **Pre-releases are no longer published to Maven Central.** The Maven artifacts of a pre-release
+  (`-alpha`, `-beta`, `-rc`) go to GitHub Packages, `https://maven.pkg.github.com/epistola-app/epistola-contract`,
+  which is read with a GitHub token, as feature snapshots are. Maven Central limits how many releases
+  an organization publishes a month, and pre-releases were most of ours. npm, NuGet and PyPI still
+  receive pre-releases as before, and releases still go to Maven Central.
+
 ### Added
 
 - **`context` on a generation request** (epistola-suite#1590): data of the caller's own that

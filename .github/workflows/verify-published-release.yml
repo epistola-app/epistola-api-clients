@@ -33,7 +33,9 @@ jobs:
       - name: Setup Node and Java
         uses: ./.github/actions/setup-build-tools
 
+      # A pre-release's Maven artifacts go to GitHub Packages, not Maven Central (release.yml).
       - name: Wait for the catalog on Maven Central
+        if: ${{ !contains(env.VERSION, '-') }}
         run: |
           BASE="https://repo1.maven.org/maven2/app/epistola/contract/epistola-catalog/$VERSION"
           # Every 5 minutes for 5 hours.

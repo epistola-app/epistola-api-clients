@@ -348,11 +348,14 @@ branch. A push never releases anything.
 **Pre-releases:** `make release PRERELEASE=alpha.1` publishes `v<info.version>-alpha.1` (for example
 `v2.0.0-alpha.1`) for the current commit, marked as a pre-release, without changing the spec. It
 works from `main`, `release/*` and `feature/*`, and is refused once `v<info.version>` itself is
-released. A pre-release is published everywhere a release is, but never as the latest version:
-npm publishes it under the `next` dist-tag instead of `latest`, the mock-server image gets no
-`latest` tag, and the docs do not move `latest/`. NuGet and PyPI (`2.0.0a1`) treat it as a
-pre-release by its version, and Maven orders it before `2.0.0`. Versions published to Maven
-Central, NuGet and PyPI cannot be withdrawn.
+released. A pre-release is published where a release is, apart from Maven Central (below), but
+never as the latest version: npm publishes it under the `next` dist-tag instead of `latest`, the
+mock-server image gets no `latest` tag, and the docs do not move `latest/`. NuGet and PyPI
+(`2.0.0a1`) treat it as a pre-release by its version. Its Maven artifacts go to GitHub Packages
+(`https://maven.pkg.github.com/epistola-app/epistola-contract`, read with a GitHub token, as for
+feature snapshots), because Maven Central limits how many releases an organization publishes a
+month and refuses releases once that limit has been exceeded for a month. Versions published to
+Maven Central, NuGet and PyPI cannot be withdrawn.
 
 The workflow will:
 1. **Validate** - The tag's `major.minor` matches the spec, the commit is on an allowed branch, and
