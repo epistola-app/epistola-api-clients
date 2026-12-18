@@ -9,6 +9,8 @@ libraries.
 
 ## [Unreleased]
 
+## [2.1.2] - 2026-12-18
+
 ### Added
 
 - **`client-spring4-restclient`: the Kotlin client for Spring Boot 4 / Jackson 3.** The same

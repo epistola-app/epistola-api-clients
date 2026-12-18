@@ -9,6 +9,8 @@ records contract changes; this file records changes to the hand-written library 
 
 ## [Unreleased]
 
+## [2.1.2] - 2026-12-18
+
 ### Changed
 
 - Raised package minimums within their majors: System.IdentityModel.Tokens.Jwt 8.25.0, Polly 8.9.1
