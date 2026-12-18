@@ -15,7 +15,9 @@ libraries.
   (`-alpha`, `-beta`, `-rc`) go to GitHub Packages, `https://maven.pkg.github.com/epistola-app/epistola-contract`,
   which is read with a GitHub token, as feature snapshots are. Maven Central limits how many releases
   an organization publishes a month, and pre-releases were most of ours. npm, NuGet and PyPI still
-  receive pre-releases as before, and releases still go to Maven Central.
+  receive pre-releases as before, and releases still go to Maven Central. A new manual workflow,
+  *Publish a release to GitHub Packages*, publishes a release's Maven artifacts there too, for when
+  Maven Central refuses a release.
 
 ### Added
 
